@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>강의 슬라이드</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<style>
+  /* ===== 테마 변수: 산업군별로 data-theme 값만 바꿔 적용함 ===== */
+  :root {
+    --primary: #333333; --secondary: #777777; --accent: #E0A526;
+    --bg: #FFFFFF; --text: #1A1A1A; --muted: #6B6B6B; --card: #F5F5F7;
+    --radius: 8px; --title-size: 52px;
+  }
+  body[data-theme="public"] {
+    --primary: #1F3A68; --secondary: #2A8C8C; --accent: #E0A526;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5A6475; --card: #F1F4F8;
+    --radius: 4px; --title-size: 48px;
+  }
+  body[data-theme="university"] {
+    --primary: #5B4BDB; --secondary: #FF7A59; --accent: #22C1A4;
+    --bg: #FFFFFF; --text: #1E1B2E; --muted: #6A6580; --card: #F4F2FF;
+    --radius: 18px; --title-size: 56px;
+  }
+
+  /* ===== 기본 레이아웃 ===== */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #111; font-family: "Pretendard", sans-serif; }
+  #deck { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+  .slide {
+    display: none; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9;
+    background: var(--bg); color: var(--text); padding: 6% 7%;
+    flex-direction: column; justify-content: center; gap: 24px; position: relative;
+  }
+  .slide.active { display: flex; }
+  .slide h2 { font-size: var(--title-size); color: var(--primary); line-height: 1.25; }
+  .slide h3 { font-size: 28px; color: var(--secondary); }
+  .slide p, .slide li { font-size: 26px; line-height: 1.6; }
+  .slide ul { padding-left: 1.2em; }
+  .slide li::marker { color: var(--accent); }
+
+  /* 표지 */
+  .slide.cover { background: var(--primary); color: #fff; }
+  .slide.cover h2 { color: #fff; font-size: calc(var(--title-size) * 1.2); }
+  .slide.cover p { color: rgba(255,255,255,.8); }
+  /* 단계 구분 */
+  .slide.divider { background: var(--card); }
+  .slide.divider h2::before { content: ""; display: block; width: 80px; height: 6px; background: var(--accent); margin-bottom: 24px; border-radius: 3px; }
+  /* 실습 */
+  .slide.practice { border-left: 16px solid var(--secondary); }
+  .badge { display: inline-block; align-self: flex-start; padding: 6px 16px; border-radius: var(--radius); background: var(--secondary); color: #fff; font-size: 18px; font-weight: 700; }
+  /* 카드·표·코드 */
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 24px; font-size: 22px; }
+  .card strong { display: block; color: var(--primary); margin-bottom: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 22px; }
+  th { background: var(--primary); color: #fff; padding: 12px; text-align: left; }
+  td { border-bottom: 1px solid #ddd; padding: 12px; }
+  pre { background: #1E1E2A; color: #F2F2F2; border-radius: var(--radius); padding: 20px; font-size: 20px; white-space: pre-wrap; }
+  /* 강의 멘트(노트): N 키로 표시 */
+  .notes { display: none; position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.85); color: #fff; font-size: 18px; padding: 16px 7%; }
+  body.show-notes .notes { display: block; }
+  /* 페이지 번호 */
+  .page { position: absolute; right: 3%; bottom: 3%; font-size: 16px; color: var(--muted); }
+  @media print {
+    .slide { display: flex !important; page-break-after: always; width: 100%; }
+    .notes, .page { display: none !important; }
+  }
+</style>
+</head>
+<body data-theme="university">
+<main id="deck">
+  <!-- 예시 슬라이드: designer가 lecture.md 내용으로 교체함 -->
+  <section class="slide cover">
+    <h2>강의 제목</h2>
+    <p>부제 · 강사명 · 날짜</p>
+    <aside class="notes">강의 멘트 예시: 오늘 강의의 목표를 먼저 소개함</aside>
+  </section>
+  <section class="slide divider">
+    <h2>1. 학습목표</h2>
+  </section>
+  <section class="slide">
+    <h2>핵심 개념</h2>
+    <div class="cards">
+      <div class="card"><strong>거대언어모델(LLM)</strong>대량의 텍스트로 학습한 언어 생성 모델임</div>
+      <div class="card"><strong>프롬프트(Prompt)</strong>AI에게 주는 지시문임</div>
+    </div>
+  </section>
+  <section class="slide practice">
+    <span class="badge">실습 Step 1 · 15분</span>
+    <h2>프롬프트 작성하기</h2>
+    <pre>역할: 너는 ○○ 담당자임
+작업: 아래 자료를 3줄로 요약함</pre>
+  </section>
+</main>
+
+<script>
+  // 슬라이드 이동: ←/→, 스페이스, 클릭 / 노트 토글: N / 인쇄(PDF): P
+  const slides = [...document.querySelectorAll('.slide')];
+  let current = Number(location.hash.replace('#', '')) || 0;
+
+  // 페이지 번호 자동 삽입
+  slides.forEach((s, i) => {
+    const n = document.createElement('div');
+    n.className = 'page';
+    n.textContent = `${i + 1} / ${slides.length}`;
+    s.appendChild(n);
+  });
+
+  function show(i) {
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, idx) => s.classList.toggle('active', idx === current));
+    history.replaceState(null, '', '#' + current);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) show(current + 1);
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) show(current - 1);
+    if (e.key.toLowerCase() === 'n') document.body.classList.toggle('show-notes');
+    if (e.key.toLowerCase() === 'p') window.print();
+  });
+  document.addEventListener('click', (e) => {
+    show(e.clientX > window.innerWidth / 2 ? current + 1 : current - 1);
+  });
+
+  show(current);
+</script>
+</body>
+</html>
