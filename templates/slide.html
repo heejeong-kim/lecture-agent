@@ -4,102 +4,325 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>강의 슬라이드</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
-  /* ===== 테마 변수: 산업군별로 data-theme 값만 바꿔 적용함 ===== */
+  /* ===== 테마 변수: 산업군별로 body의 data-theme 값만 바꿔 적용함 ===== */
   :root {
     --primary: #333333; --secondary: #777777; --accent: #E0A526;
-    --bg: #FFFFFF; --text: #1A1A1A; --muted: #6B6B6B; --card: #F5F5F7;
-    --radius: 8px; --title-size: 52px;
+    --bg: #FFFFFF; --text: #1A1A1A; --muted: #6B6B6B; --card: #F5F5F7; --line: #DDDDE2;
+    --radius: 8px;
   }
   body[data-theme="public"] {
     --primary: #1F3A68; --secondary: #2A8C8C; --accent: #E0A526;
-    --bg: #FFFFFF; --text: #1B2433; --muted: #5A6475; --card: #F1F4F8;
-    --radius: 4px; --title-size: 48px;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5A6475; --card: #F1F4F8; --line: #D5DCE6;
+    --radius: 6px;
   }
   body[data-theme="university"] {
     --primary: #5B4BDB; --secondary: #FF7A59; --accent: #22C1A4;
-    --bg: #FFFFFF; --text: #1E1B2E; --muted: #6A6580; --card: #F4F2FF;
-    --radius: 18px; --title-size: 56px;
+    --bg: #FFFFFF; --text: #1E1B2E; --muted: #6A6580; --card: #F4F2FF; --line: #E0DCF2;
+    --radius: 18px;
+  }
+  body[data-theme="school"] {
+    --primary: #1E5AA8; --secondary: #2E9E6B; --accent: #F2A33A;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5F6675; --card: #F4F5F8; --line: #DADDE5;
+    --radius: 10px;
+  }
+  body[data-theme="finance"] {
+    --primary: #0B3B5C; --secondary: #1C7C7D; --accent: #C9A227;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5F6675; --card: #F4F5F8; --line: #DADDE5;
+    --radius: 4px;
+  }
+  body[data-theme="healthcare"] {
+    --primary: #0F6E6E; --secondary: #2F6FB5; --accent: #E8A33D;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5F6675; --card: #F4F5F8; --line: #DADDE5;
+    --radius: 10px;
+  }
+  body[data-theme="manufacturing"] {
+    --primary: #2B3A4A; --secondary: #E26A2C; --accent: #F2B134;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5F6675; --card: #F4F5F8; --line: #DADDE5;
+    --radius: 4px;
+  }
+  body[data-theme="construction"] {
+    --primary: #5A4636; --secondary: #C65D2E; --accent: #E9B44C;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5F6675; --card: #F4F5F8; --line: #DADDE5;
+    --radius: 4px;
+  }
+  body[data-theme="logistics"] {
+    --primary: #12385E; --secondary: #0E8A9E; --accent: #F28C28;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5F6675; --card: #F4F5F8; --line: #DADDE5;
+    --radius: 6px;
+  }
+  body[data-theme="retail"] {
+    --primary: #A3213A; --secondary: #D9541E; --accent: #F2B705;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5F6675; --card: #F4F5F8; --line: #DADDE5;
+    --radius: 12px;
+  }
+  body[data-theme="energy"] {
+    --primary: #14532D; --secondary: #0E7490; --accent: #F2B705;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5F6675; --card: #F4F5F8; --line: #DADDE5;
+    --radius: 8px;
+  }
+  body[data-theme="it"] {
+    --primary: #1B2559; --secondary: #2563EB; --accent: #14B8A6;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5F6675; --card: #F4F5F8; --line: #DADDE5;
+    --radius: 8px;
+  }
+  body[data-theme="media"] {
+    --primary: #3B1D63; --secondary: #E0457B; --accent: #F5B83D;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5F6675; --card: #F4F5F8; --line: #DADDE5;
+    --radius: 14px;
+  }
+  body[data-theme="tourism"] {
+    --primary: #0B6E7F; --secondary: #E86A4A; --accent: #F2B84B;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5F6675; --card: #F4F5F8; --line: #DADDE5;
+    --radius: 14px;
+  }
+  body[data-theme="agriculture"] {
+    --primary: #2F5D2A; --secondary: #1F7A8C; --accent: #E3A72F;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5F6675; --card: #F4F5F8; --line: #DADDE5;
+    --radius: 8px;
+  }
+  body[data-theme="professional"] {
+    --primary: #272B4B; --secondary: #8A6D3B; --accent: #C9A227;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5F6675; --card: #F4F5F8; --line: #DADDE5;
+    --radius: 4px;
+  }
+  body[data-theme="welfare"] {
+    --primary: #7A2E4D; --secondary: #2A8C82; --accent: #F0A030;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5F6675; --card: #F4F5F8; --line: #DADDE5;
+    --radius: 14px;
+  }
+  body[data-theme="startup"] {
+    --primary: #0F172A; --secondary: #7C3AED; --accent: #F59E0B;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5F6675; --card: #F4F5F8; --line: #DADDE5;
+    --radius: 12px;
+  }
+  body[data-theme="smb"] {
+    --primary: #7C2D12; --secondary: #0F766E; --accent: #F59E0B;
+    --bg: #FFFFFF; --text: #1B2433; --muted: #5F6675; --card: #F4F5F8; --line: #DADDE5;
+    --radius: 12px;
   }
 
-  /* ===== 기본 레이아웃 ===== */
+  /* ===== 무대: 1600x900 고정 캔버스를 화면에 맞춰 축소·확대함 ===== */
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; background: #111; font-family: "Pretendard", sans-serif; }
-  #deck { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0E1116; }
+  body { font-family: "IBM Plex Sans KR", "IBM Plex Sans", sans-serif; color: var(--text); word-break: keep-all; }
+  #stage { position: absolute; left: 50%; top: 50%; width: 1600px; height: 900px; transform-origin: center center; }
   .slide {
-    display: none; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9;
-    background: var(--bg); color: var(--text); padding: 6% 7%;
-    flex-direction: column; justify-content: center; gap: 24px; position: relative;
+    display: none; position: absolute; inset: 0; width: 1600px; height: 900px; overflow: hidden;
+    background: var(--bg); padding: 72px 96px 80px; flex-direction: column; gap: 28px;
   }
   .slide.active { display: flex; }
-  .slide h2 { font-size: var(--title-size); color: var(--primary); line-height: 1.25; }
-  .slide h3 { font-size: 28px; color: var(--secondary); }
-  .slide p, .slide li { font-size: 26px; line-height: 1.6; }
-  .slide ul { padding-left: 1.2em; }
-  .slide li::marker { color: var(--accent); }
 
-  /* 표지 */
-  .slide.cover { background: var(--primary); color: #fff; }
-  .slide.cover h2 { color: #fff; font-size: calc(var(--title-size) * 1.2); }
-  .slide.cover p { color: rgba(255,255,255,.8); }
-  /* 단계 구분 */
-  .slide.divider { background: var(--card); }
-  .slide.divider h2::before { content: ""; display: block; width: 80px; height: 6px; background: var(--accent); margin-bottom: 24px; border-radius: 3px; }
-  /* 실습 */
-  .slide.practice { border-left: 16px solid var(--secondary); }
-  .badge { display: inline-block; align-self: flex-start; padding: 6px 16px; border-radius: var(--radius); background: var(--secondary); color: #fff; font-size: 18px; font-weight: 700; }
-  /* 카드·표·코드 */
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; }
-  .card { background: var(--card); border-radius: var(--radius); padding: 24px; font-size: 22px; }
-  .card strong { display: block; color: var(--primary); margin-bottom: 8px; }
-  table { border-collapse: collapse; width: 100%; font-size: 22px; }
-  th { background: var(--primary); color: #fff; padding: 12px; text-align: left; }
-  td { border-bottom: 1px solid #ddd; padding: 12px; }
-  pre { background: #1E1E2A; color: #F2F2F2; border-radius: var(--radius); padding: 20px; font-size: 20px; white-space: pre-wrap; }
-  /* 강의 멘트(노트): N 키로 표시 */
-  .notes { display: none; position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.85); color: #fff; font-size: 18px; padding: 16px 7%; }
+  /* ===== 타이포그래피 (1600px 기준, 본문 최소 26px) ===== */
+  .kicker { font-size: 24px; font-weight: 600; color: var(--secondary); letter-spacing: .02em; }
+  h2 { font-size: 60px; font-weight: 700; line-height: 1.22; color: var(--primary); letter-spacing: -.01em; }
+  h3 { font-size: 34px; font-weight: 600; color: var(--primary); line-height: 1.3; }
+  p, li { font-size: 32px; line-height: 1.55; }
+  .lead { font-size: 36px; line-height: 1.5; color: var(--muted); }
+  ul { padding-left: 1.1em; display: flex; flex-direction: column; gap: 12px; }
+  li::marker { color: var(--accent); }
+  strong { font-weight: 700; color: var(--primary); }
+  .muted { color: var(--muted); }
+  .mono, pre, code { font-family: "IBM Plex Mono", monospace; }
+
+  /* ===== 표지·구분 ===== */
+  .slide.cover { background: var(--primary); color: #fff; justify-content: center; padding-left: 120px; }
+  .slide.cover h2 { color: #fff; font-size: 88px; line-height: 1.18; }
+  .slide.cover .kicker { color: var(--accent); font-size: 28px; }
+  .slide.cover p, .slide.cover .lead { color: rgba(255,255,255,.82); }
+  .slide.cover::after { content: ""; position: absolute; right: -160px; bottom: -160px; width: 560px; height: 560px; border-radius: 50%; background: var(--secondary); opacity: .35; }
+  .slide.divider { background: var(--card); justify-content: center; }
+  .slide.divider .num { font-size: 160px; font-weight: 700; color: var(--accent); line-height: 1; font-family: "IBM Plex Mono", monospace; }
+  .slide.divider h2 { font-size: 84px; }
+
+  /* ===== 레이아웃 ===== */
+  .grid { display: grid; gap: 28px; }
+  .grid.c2 { grid-template-columns: repeat(2, 1fr); }
+  .grid.c3 { grid-template-columns: repeat(3, 1fr); }
+  .grid.c4 { grid-template-columns: repeat(4, 1fr); }
+  .split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: center; flex: 1; }
+  .fill { flex: 1; }
+  .grid.mid { flex: 1; align-content: center; }
+  .steps.mid { flex: 1; align-items: center; }
+  .stack { display: flex; flex-direction: column; gap: 24px; }
+  .center { justify-content: center; }
+
+  /* ===== 구성요소 ===== */
+  .card { background: var(--card); border-radius: var(--radius); padding: 32px; font-size: 28px; line-height: 1.5; border-top: 6px solid var(--secondary); }
+  .card .t { display: block; font-size: 32px; font-weight: 700; color: var(--primary); margin-bottom: 10px; }
+  .card.accent { border-top-color: var(--accent); }
+  .card.ok { border-top-color: #2E9D6B; } .card.no { border-top-color: #D64545; }
+  .steps { display: flex; gap: 20px; align-items: stretch; }
+  .step { flex: 1; background: var(--card); border-radius: var(--radius); padding: 28px; font-size: 28px; line-height: 1.45; position: relative; }
+  .step + .step::before { content: "›"; position: absolute; left: -20px; top: 50%; transform: translate(-50%, -50%); font-size: 44px; color: var(--accent); font-weight: 700; }
+  .step .n { display: block; font-family: "IBM Plex Mono", monospace; font-size: 24px; color: var(--secondary); font-weight: 500; margin-bottom: 6px; }
+  .step .t { display: block; font-size: 32px; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+  .callout { border-left: 8px solid var(--accent); background: var(--card); padding: 24px 32px; border-radius: 0 var(--radius) var(--radius) 0; font-size: 30px; line-height: 1.5; }
+  .callout.warn { border-left-color: #D64545; }
+  .badge { align-self: flex-start; display: inline-block; padding: 8px 22px; border-radius: var(--radius); background: var(--secondary); color: #fff; font-size: 24px; font-weight: 700; }
+  .badge.time { background: var(--accent); color: #1A1A1A; }
+  .slide.practice { border-left: 20px solid var(--secondary); padding-left: 76px; }
+  .slide.rest { background: var(--primary); color: #fff; justify-content: center; align-items: center; text-align: center; }
+  .slide.rest h2 { color: #fff; font-size: 120px; font-family: "IBM Plex Mono", monospace; }
+  .slide.rest p { color: rgba(255,255,255,.8); }
+  .tag { display: inline-block; font-size: 22px; font-weight: 600; padding: 4px 14px; border-radius: 999px; background: var(--card); color: var(--secondary); border: 1px solid var(--line); }
+  table { border-collapse: collapse; width: 100%; font-size: 28px; }
+  th { background: var(--primary); color: #fff; padding: 16px 20px; text-align: left; font-weight: 600; }
+  td { border-bottom: 1px solid var(--line); padding: 16px 20px; line-height: 1.45; }
+  tr.hl td { background: var(--card); font-weight: 600; }
+  pre { background: #161B26; color: #F2F4F8; border-radius: var(--radius); padding: 28px 32px; font-size: 26px; line-height: 1.65; white-space: pre-wrap; border-left: 8px solid var(--accent); }
+  .src { position: absolute; left: 96px; bottom: 28px; font-size: 20px; color: var(--muted); }
+  .figure { background: var(--card); border: 2px dashed var(--line); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 26px; min-height: 360px; }
+  .big { font-size: 120px; font-weight: 700; color: var(--primary); line-height: 1; font-family: "IBM Plex Mono", monospace; }
+  .big small { font-size: 36px; color: var(--muted); font-family: "IBM Plex Sans KR", sans-serif; font-weight: 500; }
+
+  /* ===== 진행바·페이지·강의 멘트 ===== */
+  .progress { position: absolute; left: 0; bottom: 0; height: 8px; background: var(--accent); transition: width .2s; }
+  .page { position: absolute; right: 40px; bottom: 24px; font-size: 20px; color: var(--muted); font-family: "IBM Plex Mono", monospace; }
+  .slide.cover .page, .slide.rest .page { color: rgba(255,255,255,.6); }
+  .notes { display: none; position: absolute; left: 0; right: 0; bottom: 0; background: rgba(10,12,18,.94); color: #fff; font-size: 26px; line-height: 1.5; padding: 24px 96px 32px; z-index: 10; }
   body.show-notes .notes { display: block; }
-  /* 페이지 번호 */
-  .page { position: absolute; right: 3%; bottom: 3%; font-size: 16px; color: var(--muted); }
+
+  @page { size: 1600px 900px; margin: 0; }
   @media print {
-    .slide { display: flex !important; page-break-after: always; width: 100%; }
-    .notes, .page { display: none !important; }
+    html, body { overflow: visible; background: #fff; height: auto; }
+    #stage { position: static; transform: none !important; width: 1600px; height: auto; }
+    .slide { display: flex !important; position: relative; page-break-after: always; break-after: page; }
+    .notes, .progress { display: none !important; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
 </head>
-<body data-theme="university">
-<main id="deck">
-  <!-- 예시 슬라이드: designer가 lecture.md 내용으로 교체함 -->
+<body data-theme="public">
+<div id="stage">
+  <!-- 아래는 패턴 예시임. designer가 lecture.md 내용으로 교체·복제함. 패턴 목록은 산업군 SKILL.md 참고 -->
+
+  <!-- [P1] 표지 -->
   <section class="slide cover">
-    <h2>강의 제목</h2>
-    <p>부제 · 강사명 · 날짜</p>
+    <span class="kicker">공공·행정 실무자 과정</span>
+    <h2>강의 제목을<br>두 줄 이내로</h2>
+    <p class="lead">부제 · 강사명 · 날짜</p>
     <aside class="notes">강의 멘트 예시: 오늘 강의의 목표를 먼저 소개함</aside>
   </section>
+
+  <!-- [P2] 단계 구분 -->
   <section class="slide divider">
-    <h2>1. 학습목표</h2>
+    <div class="num">01</div>
+    <h2>학습목표</h2>
+    <p class="lead">00:00 – 00:08 · 8분</p>
   </section>
+
+  <!-- [P3] 목표/목록: 번호 카드 3개 -->
   <section class="slide">
-    <h2>핵심 개념</h2>
-    <div class="cards">
-      <div class="card"><strong>거대언어모델(LLM)</strong>대량의 텍스트로 학습한 언어 생성 모델임</div>
-      <div class="card"><strong>프롬프트(Prompt)</strong>AI에게 주는 지시문임</div>
+    <span class="kicker">학습목표</span>
+    <h2>오늘 마치면 할 수 있는 것</h2>
+    <div class="grid c3 fill">
+      <div class="card"><span class="t">1</span>목표 문장 한 줄임</div>
+      <div class="card"><span class="t">2</span>목표 문장 한 줄임</div>
+      <div class="card"><span class="t">3</span>목표 문장 한 줄임</div>
     </div>
   </section>
-  <section class="slide practice">
-    <span class="badge">실습 Step 1 · 15분</span>
-    <h2>프롬프트 작성하기</h2>
-    <pre>역할: 너는 ○○ 담당자임
-작업: 아래 자료를 3줄로 요약함</pre>
+
+  <!-- [P4] 개념: 좌 설명 + 우 사례 -->
+  <section class="slide">
+    <span class="kicker">개념 ① · 8분</span>
+    <h2>개념 이름(English)</h2>
+    <div class="split">
+      <div>
+        <h3>정의</h3>
+        <p>핵심 정의 1줄임</p>
+        <h3 style="margin-top:24px">예시</h3>
+        <p>예시 1개임</p>
+      </div>
+      <div class="card accent"><span class="t">산업군 사례</span>사례 요약 2~3줄임</div>
+    </div>
+    <span class="src">출처: 기관명, YYYY.MM</span>
   </section>
-</main>
+
+  <!-- [P5] 흐름: 단계 4개 -->
+  <section class="slide">
+    <span class="kicker">워크플로</span>
+    <h2>작업 흐름</h2>
+    <div class="steps fill" style="align-items:center">
+      <div class="step"><span class="n">01</span><span class="t">개요</span>설명</div>
+      <div class="step"><span class="n">02</span><span class="t">초안</span>설명</div>
+      <div class="step"><span class="n">03</span><span class="t">검증</span>설명</div>
+      <div class="step"><span class="n">04</span><span class="t">정리</span>설명</div>
+    </div>
+  </section>
+
+  <!-- [P6] 비교: 가능/금지 -->
+  <section class="slide">
+    <span class="kicker">비교</span>
+    <h2>해도 되는 것 vs 안 되는 것</h2>
+    <div class="grid c2 fill">
+      <div class="card ok"><span class="t">가능</span>항목</div>
+      <div class="card no"><span class="t">금지</span>항목</div>
+    </div>
+  </section>
+
+  <!-- [P7] 표 + 강조 -->
+  <section class="slide">
+    <span class="kicker">시간표</span>
+    <h2>오늘의 흐름</h2>
+    <table>
+      <tr><th>시각</th><th>단계</th><th>내용</th></tr>
+      <tr><td class="mono">00:00</td><td>학습목표</td><td>내용</td></tr>
+      <tr class="hl"><td class="mono">01:06</td><td>실습</td><td>내용</td></tr>
+    </table>
+  </section>
+
+  <!-- [P8] 큰 숫자/핵심 메시지 -->
+  <section class="slide center">
+    <span class="kicker">핵심 수치</span>
+    <div class="big">35<small> / 36개국</small></div>
+    <p class="lead">한 줄 설명임</p>
+    <span class="src">출처: 기관명, YYYY.MM</span>
+  </section>
+
+  <!-- [P9] 실습 -->
+  <section class="slide practice">
+    <div style="display:flex; gap:12px"><span class="badge">실습 Step 1</span><span class="badge time">20분</span></div>
+    <h2>실습 제목</h2>
+    <div class="split">
+      <ul>
+        <li>할 일 1 (5분)</li>
+        <li>할 일 2 (7분)</li>
+        <li>할 일 3 (8분)</li>
+      </ul>
+      <div>
+        <pre>역할: 너는 ○○ 담당자임
+과업: 아래 자료를 3줄로 요약함</pre>
+        <div class="callout" style="margin-top:24px"><strong>완료 기준</strong> 결과물 1개임</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- [P10] 휴식 -->
+  <section class="slide rest">
+    <span class="kicker" style="color:var(--accent)">휴식 · 10분</span>
+    <h2>00:50 – 01:00</h2>
+    <p class="lead">다음: 개념 ⑤</p>
+  </section>
+</div>
+<div class="progress" id="progress"></div>
 
 <script>
-  // 슬라이드 이동: ←/→, 스페이스, 클릭 / 노트 토글: N / 인쇄(PDF): P
+  // ←/→·스페이스·클릭: 이동 / N: 강의 멘트 / P: PDF 인쇄 / Home·End: 처음·끝
+  const stage = document.getElementById('stage');
+  const bar = document.getElementById('progress');
   const slides = [...document.querySelectorAll('.slide')];
   let current = Number(location.hash.replace('#', '')) || 0;
 
-  // 페이지 번호 자동 삽입
+  function fit() {
+    const s = Math.min(innerWidth / 1600, innerHeight / 900);
+    stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+  }
+  addEventListener('resize', fit); fit();
+
   slides.forEach((s, i) => {
     const n = document.createElement('div');
     n.className = 'page';
@@ -110,20 +333,28 @@
   function show(i) {
     current = Math.max(0, Math.min(slides.length - 1, i));
     slides.forEach((s, idx) => s.classList.toggle('active', idx === current));
+    bar.style.width = ((current + 1) / slides.length * 100) + '%';
     history.replaceState(null, '', '#' + current);
   }
 
   document.addEventListener('keydown', (e) => {
-    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) show(current + 1);
-    if (['ArrowLeft', 'PageUp'].includes(e.key)) show(current - 1);
-    if (e.key.toLowerCase() === 'n') document.body.classList.toggle('show-notes');
-    if (e.key.toLowerCase() === 'p') window.print();
+    const k = e.key;
+    if (['ArrowRight', 'PageDown', ' '].includes(k)) { e.preventDefault(); show(current + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(k)) show(current - 1);
+    if (k === 'Home') show(0);
+    if (k === 'End') show(slides.length - 1);
+    if (k.toLowerCase() === 'n') document.body.classList.toggle('show-notes');
+    if (k.toLowerCase() === 'p') window.print();
   });
   document.addEventListener('click', (e) => {
-    show(e.clientX > window.innerWidth / 2 ? current + 1 : current - 1);
+    show(e.clientX > innerWidth / 2 ? current + 1 : current - 1);
   });
 
   show(current);
+  /* PDF 저장용: ?print=1 로 열면 글꼴을 불러온 뒤 인쇄 창을 엶 */
+  if (new URLSearchParams(location.search).has('print')) {
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(() => window.print(), 400));
+  }
 </script>
 </body>
 </html>

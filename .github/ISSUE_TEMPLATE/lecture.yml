@@ -1,0 +1,148 @@
+name: 강의교안 만들기
+description: 요청서를 제출하면 GitHub Actions에서 Claude가 아젠다 → 자료 조사 → 설계 → 웹뷰 → 검수를 거쳐 교안 PR을 만듦
+title: "[교안] "
+labels: ["강의교안"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        제출하면 약 10~25분 뒤 이 이슈에 **PR 링크**가 댓글로 달림.
+        수정은 PR에 `@claude 3교시 실습을 20분 늘려줘`처럼 댓글로 요청함.
+  - type: dropdown
+    id: industry
+    attributes:
+      label: 산업군
+      options:
+        - "public · 공공·행정"
+        - "university · 대학교"
+        - "school · 초중등 학교"
+        - "finance · 금융·보험"
+        - "healthcare · 의료·헬스케어"
+        - "manufacturing · 제조·스마트팩토리"
+        - "construction · 건설·건축"
+        - "logistics · 물류·운송"
+        - "retail · 유통·커머스"
+        - "energy · 에너지·환경"
+        - "it · IT·소프트웨어"
+        - "media · 미디어·콘텐츠"
+        - "tourism · 관광·외식·서비스"
+        - "agriculture · 농림·수산"
+        - "professional · 법무·세무·회계"
+        - "welfare · 사회복지·비영리"
+        - "startup · 스타트업·창업"
+        - "smb · 소상공인·자영업"
+    validations:
+      required: true
+  - type: input
+    id: topic
+    attributes:
+      label: 강의 주제
+      description: 2~60자, 한글·영문·숫자·공백·_-.,만 사용
+      placeholder: 보고서 작성에 생성형 AI 활용하기
+    validations:
+      required: true
+  - type: input
+    id: audience
+    attributes:
+      label: 교육 대상
+      placeholder: 지자체 7~9급 공무원, AI 사용 경험 적음
+    validations:
+      required: true
+  - type: dropdown
+    id: level
+    attributes:
+      label: 난이도
+      options: ["입문", "기초", "심화"]
+      default: 1
+    validations:
+      required: true
+  - type: dropdown
+    id: session_unit
+    attributes:
+      label: 구성 단위
+      options: ["교시", "회차", "주차"]
+      default: 0
+    validations:
+      required: true
+  - type: input
+    id: sessions
+    attributes:
+      label: 회차 수
+      description: 1~16
+      value: "3"
+    validations:
+      required: true
+  - type: input
+    id: session_minutes
+    attributes:
+      label: 회차당 시간(분)
+      description: 30~240
+      value: "50"
+    validations:
+      required: true
+  - type: input
+    id: break_minutes
+    attributes:
+      label: 휴식 시간(분)
+      description: 0~30
+      value: "10"
+  - type: input
+    id: practice_ratio
+    attributes:
+      label: 실습 비중(%)
+      description: 30~70
+      value: "50"
+  - type: dropdown
+    id: curriculum_type
+    attributes:
+      label: 커리큘럼 레이아웃
+      options:
+        - "auto · 자동 추천"
+        - "A"
+        - "B"
+        - "C"
+        - "D"
+      default: 0
+  - type: input
+    id: tool
+    attributes:
+      label: 사용 도구
+      placeholder: ChatGPT, Claude, Gemini
+  - type: textarea
+    id: must_include
+    attributes:
+      label: 반드시 포함할 내용
+  - type: textarea
+    id: must_exclude
+    attributes:
+      label: 제외할 내용
+  - type: input
+    id: date_from
+    attributes:
+      label: 강의 시작일
+      placeholder: YYYY-MM-DD
+  - type: input
+    id: date_to
+    attributes:
+      label: 강의 종료일
+      description: 하루 강의면 비워 둠
+      placeholder: YYYY-MM-DD
+  - type: input
+    id: client_name
+    attributes:
+      label: 발주처(기관명)
+  - type: input
+    id: theme_primary
+    attributes:
+      label: 대표색
+      description: "#RRGGBB, 비우면 산업군 기본색"
+  - type: input
+    id: theme_accent
+    attributes:
+      label: 강조색
+      description: "#RRGGBB, 비우면 산업군 기본색"
+  - type: input
+    id: logo_url
+    attributes:
+      label: 로고 이미지 URL
+      description: PNG·JPG·WEBP·SVG, 1MB 이하

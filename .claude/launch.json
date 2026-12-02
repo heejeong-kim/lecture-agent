@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "lecture-agent",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["server/server.py"],
+      "port": 8770
+    },
+    {
+      "name": "lecture-agent-mock",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["server/server.py", "--mock"],
+      "port": 8770
+    }
+  ]
+}

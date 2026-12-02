@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>쩡샘의 Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+KR:wght@600;700&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/stages.css">
+<link rel="stylesheet" href="css/hub.css">
+<link rel="stylesheet" href="css/themes.css">
+</head>
+<body>
+<!-- Agent 안에서만 보이는 얇은 띠: "쩡샘의 Agent"를 누르면 Agent 목록으로 돌아감 -->
+<nav class="agent-strip" id="strip" aria-label="쩡샘의 Agent" hidden>
+  <div class="strip-in"><a href="#/">쩡샘의 Agent</a><span class="sep" aria-hidden="true">›</span><span id="strip-current" aria-current="page"></span></div>
+</nav>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="./" id="home" aria-label="메인으로 이동">
+      <div class="brand-mark" id="brand-mark" aria-hidden="true">쩡</div>
+      <div><b id="brand-title">쩡샘의 Agent</b><span id="brand-sub">Agent 목록</span></div>
+    </a>
+    <div class="top-right">
+      <div class="status-pills" id="pills" aria-live="polite"></div>
+    </div>
+  </div>
+</header>
+
+<div id="hub"></div>
+<div id="proto" hidden></div>
+
+<div class="shell" id="app" hidden>
+  <aside class="side" id="side" aria-label="진행 단계"></aside>
+  <main class="main" id="main"></main>
+</div>
+
+<!-- 공통 푸터: Agent 목록·각 Agent 화면 모두 하단에 표시 -->
+<footer class="site-footer">
+  <div class="footer-in">COPYRIGHT (C) 2026 KIM HEE JEONG ALL RIGHTS RESERVED.</div>
+</footer>
+
+<noscript><p style="padding:24px">이 앱은 JavaScript가 필요함.</p></noscript>
+
+<!-- 데이터 → 핵심 도구 → 화면 순서로 읽음 (모듈을 쓰지 않아 file:// 에서도 입력 단계는 열림) -->
+<script src="data/stages.js"></script>
+<script src="data/options.js"></script>
+<script src="data/agents.js"></script>
+<script src="data/protos.js"></script>
+<script src="js/core/util.js"></script>
+<script src="js/core/calc.js"></script>
+<script src="js/core/state.js"></script>
+<script src="js/core/api.js"></script>
+<script src="js/ui/hub.js"></script>
+<script src="js/ui/proto.js"></script>
+<script src="js/ui/jtocom.js"></script>
+<script src="js/ui/research.js"></script>
+<script src="js/ui/stepper.js"></script>
+<script src="js/ui/step-form.js"></script>
+<script src="js/ui/step-brief.js"></script>
+<script src="js/ui/step-run.js"></script>
+<script src="js/ui/step-output.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

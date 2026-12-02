@@ -1,0 +1,152 @@
+# 강의교안 생성 파이프라인
+# 이슈 폼(강의교안 만들기) 제출 → brief.json 생성 → Claude가 5단계 실행 → 점검 → PR 생성 → 이슈에 링크 댓글
+name: 강의교안 생성
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: 다시 만들 요청서 이슈 번호
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+
+concurrency:
+  group: lecture-${{ github.event.issue.number || inputs.issue_number }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # 요청서 폼으로 만든 이슈이고, 저장소 주인이 올린 경우만 실행함(API 비용 보호)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (contains(github.event.issue.body, '### 산업군') && github.event.issue.author_association == 'OWNER')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ISSUE: ${{ github.event.issue.number || inputs.issue_number }}
+      GH_TOKEN: ${{ github.token }}
+      TZ: Asia/Seoul
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 1 요청서 → brief.json
+        id: brief
+        run: |
+          gh issue view "$ISSUE" --json body -q .body > /tmp/issue.md
+          if ! python3 scripts/gh_brief.py /tmp/issue.md "$ISSUE"; then
+            gh issue comment "$ISSUE" --body "❌ 요청서 오류: $(cat /tmp/brief_error.txt). 이슈를 수정한 뒤 Actions에서 '강의교안 생성'을 이슈 번호 $ISSUE 로 다시 실행함."
+            exit 1
+          fi
+
+      - name: 시작 알림
+        run: |
+          gh issue comment "$ISSUE" --body "🚀 교안 생성을 시작함 · 폴더 \`output/${{ steps.brief.outputs.dir }}/\` · 진행 상황: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+
+      - name: 단계별 프롬프트 준비
+        id: p
+        run: python3 scripts/gh_prompt.py "${{ steps.brief.outputs.dir }}"
+
+      - name: 2 아젠다 확인
+        uses: anthropics/claude-code-action@v1
+        timeout-minutes: 15
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: ${{ steps.p.outputs.agenda }}
+          claude_args: --allowedTools ${{ steps.p.outputs.agenda_tools }} --max-turns 20
+
+      - name: 3 자료 조사
+        uses: anthropics/claude-code-action@v1
+        timeout-minutes: 30
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: ${{ steps.p.outputs.research }}
+          claude_args: --allowedTools ${{ steps.p.outputs.research_tools }} --max-turns 60
+
+      - name: 4 설계
+        uses: anthropics/claude-code-action@v1
+        timeout-minutes: 25
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: ${{ steps.p.outputs.design }}
+          claude_args: --allowedTools ${{ steps.p.outputs.design_tools }} --max-turns 30
+
+      - name: 5 웹뷰 제작
+        uses: anthropics/claude-code-action@v1
+        timeout-minutes: 25
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: ${{ steps.p.outputs.web }}
+          claude_args: --allowedTools ${{ steps.p.outputs.web_tools }} --max-turns 30
+
+      - name: 6 검수
+        uses: anthropics/claude-code-action@v1
+        timeout-minutes: 15
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: ${{ steps.p.outputs.review }}
+          claude_args: --allowedTools ${{ steps.p.outputs.review_tools }} --max-turns 20
+
+      - name: 산출물 점검
+        run: python3 scripts/gh_check.py "${{ steps.brief.outputs.dir }}"
+
+      - name: 브랜치·커밋·PR 만들기
+        env:
+          DIR: ${{ steps.brief.outputs.dir }}
+        run: |
+          git config user.name "lecture-agent[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BR="lecture/issue-$ISSUE"
+          git checkout -B "$BR"
+          git add "output/$DIR"
+          git commit -m "교안 생성: $DIR (#$ISSUE)"
+          git push -f origin "$BR"
+          {
+            echo "## 📘 $DIR"
+            echo
+            echo "요청서: #$ISSUE"
+            echo
+            echo "### 산출물 점검"
+            cat /tmp/check.md
+            echo
+            echo "### 검수 요약 (review.md 앞부분)"
+            head -n 40 "output/$DIR/review.md"
+            echo
+            echo "---"
+            echo "- 수정 요청: 이 PR에 \`@claude 수정 내용\` 댓글"
+            echo "- 승인: **Merge** → main에 반영"
+            echo
+            echo "Closes #$ISSUE"
+          } > /tmp/pr.md
+          if gh pr view "$BR" >/dev/null 2>&1; then
+            gh pr edit "$BR" --body-file /tmp/pr.md
+          else
+            gh pr create --head "$BR" --base "${{ github.event.repository.default_branch }}" \
+              --title "[교안] $DIR" --body-file /tmp/pr.md
+          fi
+          gh issue comment "$ISSUE" --body "✅ 교안 생성 완료 → $(gh pr view "$BR" --json url -q .url)"
+
+      - name: 실패 알림
+        if: failure()
+        run: |
+          gh issue comment "$ISSUE" --body "⚠️ 교안 생성 중 오류가 남. 로그: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} · Actions에서 '강의교안 생성'을 이슈 번호 $ISSUE 로 다시 실행할 수 있음."

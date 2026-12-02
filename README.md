@@ -1,32 +1,30 @@
-# 강의교안 생성 에이전트 (로컬 실행)
+# 쩡샘의 Agent — 강의교안 생성 에이전트
 
-## 설치
-1. Node.js 18 이상 설치
-2. `npm install -g @anthropic-ai/claude-code`
-3. 이 폴더로 이동 후 `claude` 실행 → 로그인
+산업군·대상별 강의교안(아젠다 → 자료 조사 → 설계 → 스크롤형 웹뷰 → 검수)을 Claude로 생성함.
+공통 규칙은 `CLAUDE.md`, 산업군 규칙은 `.claude/skills/{산업군}/SKILL.md`, 단계별 지침은 `guides/`에 있음.
 
-## 사용법
-Claude Code 안에서 아래처럼 입력함.
+## 실행 방법 2가지
 
-```
-/new-lecture public 보고서작성에_생성형AI_활용하기 3시간
-/new-lecture university 바이브코딩으로_포트폴리오_웹_만들기 2시간
-```
+### A. GitHub에서 실행 (권장)
+로컬 설치 없이 GitHub Actions + Claude Code Action으로 실행함. 상세는 [`GITHUB.md`](GITHUB.md).
+1. **Issues → New issue → 강의교안 만들기** 요청서 제출
+2. 10~25분 뒤 이슈에 달리는 PR에서 `output/{폴더}/index.html` 확인
+3. 수정은 PR 댓글 `@claude 3교시 실습을 20분 늘려줘`, 승인은 **Merge**
 
-## 결과 확인
-```
-cd output/20261130_public_보고서작성에_생성형AI_활용하기
-python -m http.server 8000
-```
-브라우저에서 http://localhost:8000/slides.html 접속함.
-- ←/→ 또는 클릭: 슬라이드 이동 / N: 강의 멘트 보기 / P: PDF 인쇄
+### B. 로컬에서 실행
+1. Claude Code 설치·로그인
+2. `start-server.command` 더블클릭(또는 `python3 server/server.py`) → http://localhost:8770
+3. 흐름만 확인: `python3 server/server.py --mock`
 
-## 산업군 추가
-1. `.claude/skills/public/`을 복사해 새 폴더(예: `finance/`)를 만듦
-2. SKILL.md의 name, description, 톤앤매너, 디자인 토큰을 수정함
-3. `templates/slide.html`의 테마 변수에 `body[data-theme="finance"]` 블록을 추가함
-4. `new-lecture.md`의 산업군 목록에 `finance`를 추가함
+## 폴더 구조
+| 경로 | 내용 |
+|---|---|
+| `CLAUDE.md` · `AGENT.md` · `PRD.md` | 공통 규칙 · 에이전트 구성 · 기획 |
+| `.claude/skills/` | 18개 산업군 스킬 |
+| `guides/` | 단계별 지침(파일만 고치면 다음 실행부터 반영) |
+| `templates/lecture.html` | 웹뷰 템플릿 |
+| `server/` | 로컬 서버(Lecture·JTOCOM·Research Agent) |
+| `scripts/gh_*.py` · `.github/` | GitHub 실행 모드 |
+| `output/` | 생성된 교안 |
 
-## 품질 높이기
-- 잘 만든 교안을 `examples/{산업군}/`에 넣어두면 문체·구조가 그 샘플을 따라감
-- 결과물이 마음에 안 들면 결과물보다 SKILL.md를 고쳐야 다음 교안부터 반영됨
+변경 이력은 `CHANGELOG.md`.

@@ -1,0 +1,42 @@
+# 수정 요청: 이슈·PR 댓글에 @claude 를 붙이면 Claude가 교안을 고쳐 같은 PR 브랜치에 커밋함
+name: Claude 수정 요청
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+
+jobs:
+  claude:
+    # 저장소 주인이 단 @claude 댓글만 처리함(API 비용 보호)
+    if: >-
+      (contains(github.event.comment.body, '@claude') && github.event.comment.author_association == 'OWNER') ||
+      (contains(github.event.review.body, '@claude') && github.event.review.author_association == 'OWNER')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TZ: Asia/Seoul
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          track_progress: true
+          claude_args: >-
+            --max-turns 50
+            --allowedTools Read,Write,Edit,Glob,Grep,WebSearch,WebFetch
+            --append-system-prompt "이 저장소는 강의교안 생성 에이전트임. 먼저 CLAUDE.md와 해당 교안 brief.json의 산업군 스킬(.claude/skills/{산업군}/SKILL.md), 관련 guides/ 지침을 읽고 따름. 수정은 PR이 다루는 output/{폴더}/ 안에서만 함. plan.md가 웹뷰의 내용 원본이므로 내용을 바꾸면 plan.md와 index.html을 함께 고치고, 마지막에 review.md에 수정 이력과 남은 이슈를 갱신함. templates/·css/·server/·guides/ 등 공통 파일은 사용자가 명시적으로 요청할 때만 고침. 답변과 커밋 메시지는 한국어, 종결어미는 ~함체로 씀."

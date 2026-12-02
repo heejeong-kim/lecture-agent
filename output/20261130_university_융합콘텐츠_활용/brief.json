@@ -1,0 +1,38 @@
+{
+  "industry": "university",
+  "topic": "융합콘텐츠 활용",
+  "audience": "대학교 1학년 학생",
+  "level": "기초",
+  "sessions": 1,
+  "session_minutes": 50,
+  "break_minutes": 10,
+  "practice_ratio": 50,
+  "must_include": "저작권",
+  "must_exclude": "",
+  "tool": "ChatGPT",
+  "date": "2027-03-01",
+  "client": {
+    "name": "숭의여자대학교",
+    "theme_primary": "",
+    "theme_accent": "",
+    "logo": ""
+  },
+  "timetable": {
+    "teaching_minutes": 50,
+    "break_minutes_total": 0,
+    "total_minutes": 50,
+    "ratio_percent": {
+      "학습목표": 5,
+      "개념": 30,
+      "실습": 50,
+      "정리": 15
+    },
+    "minutes": {
+      "학습목표": 2,
+      "개념": 15,
+      "실습": 25,
+      "정리": 8
+    }
+  },
+  "created": "2026-11-30T23:10:42"
+}
