@@ -2,6 +2,10 @@
 
 형식: 날짜 · 버전 · 변경 내용. 최신 항목이 위에 옴. 규칙(CLAUDE.md, 스킬, AGENT.md)을 바꾸면 여기에도 적음.
 
+## 0.9.1
+- 웹 화면 GitHub 실행 모드: 로컬 서버가 없으면 '서버가 연결되지 않음' 대신 'GitHub 실행 모드'로 동작. 2단계 '[GitHub에서 교안 만들기 →]'가 입력값을 채운 GitHub 요청서(이슈 폼)를 새 탭으로 엶
+- 서버 없이 열어도 산업군 18개 전체가 선택지에 나옴(`data/options.js`의 `fallbackIndustries`), 저장소는 `githubRepo`로 지정
+
 ## 0.9.0
 - **GitHub 실행 모드 추가(Lecture Agent)**: 로컬 서버 없이 GitHub Actions + Claude Code Action으로 교안 생성. 안내는 `GITHUB.md`
   - 이슈 폼 `.github/ISSUE_TEMPLATE/lecture.yml`(요청서) → `.github/workflows/lecture.yml`(2~6단계 실행 → 점검 → PR 생성 → 이슈에 링크)

@@ -99,8 +99,8 @@ window.App = window.App || {};
     const pills = document.getElementById('pills');
     const c = s.config;
     pills.replaceChildren(...[
-      h('span', { class: `pill ${s.serverOk ? (c.mock ? 'warn' : 'ok') : 'bad'}` }, h('span', { class: 'dot' }),
-        s.serverOk ? (c.mock ? '데모 모드(mock)' : '서버 연결됨') : '서버 없음'),
+      h('span', { class: `pill ${s.serverOk ? (c.mock ? 'warn' : 'ok') : 'ok'}` }, h('span', { class: 'dot' }),
+        s.serverOk ? (c.mock ? '데모 모드(mock)' : '로컬 서버 연결됨') : 'GitHub 실행 모드'),
       s.serverOk && !c.mock ? h('span', { class: `pill ${c.claude ? 'ok' : 'bad'}` }, c.claude ? 'claude CLI 감지' : 'claude CLI 없음') : null,
     ].filter(Boolean));
   }

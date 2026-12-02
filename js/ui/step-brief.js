@@ -32,6 +32,28 @@ App.ui.stepBrief = function (root, s, nav) {
     document.body.append(a); a.click(); a.remove(); URL.revokeObjectURL(url);
   };
 
+  /* GitHub 실행 모드: 이슈 폼(.github/ISSUE_TEMPLATE/lecture.yml) 항목 id에 입력값을 채운 새 이슈 주소 */
+  const githubUrl = () => {
+    const q = new URLSearchParams({
+      template: 'lecture.yml', title: `[교안] ${f.topic.trim()}`, labels: '강의교안',
+      industry: `${f.industry} · ${label}`, topic: f.topic.trim(), audience: f.audience.trim(), level: f.level,
+      session_unit: App.calc.unit(f), sessions: String(f.sessions), session_minutes: String(f.session_minutes),
+      break_minutes: String(f.break_minutes), practice_ratio: String(f.practice_ratio),
+      curriculum_type: (f.curriculum_type || 'auto') === 'auto' ? 'auto · 자동 추천' : f.curriculum_type,
+      tool: f.tool || '', must_include: f.must_include || '', must_exclude: f.must_exclude || '',
+      date_from: f.date_from || '', date_to: f.date_to || '', client_name: f.client_name || '',
+      theme_primary: App.calc.isHex(f.theme_primary) ? f.theme_primary.toUpperCase() : '',
+      theme_accent: App.calc.isHex(f.theme_accent) ? f.theme_accent.toUpperCase() : '',
+      logo_url: s.logo ? '' : (f.logo_url || ''),
+    });
+    return `https://github.com/${App.OPTIONS.githubRepo}/issues/new?${q}`;
+  };
+  const openGithub = () => {
+    if (!f.topic.trim() || !f.audience.trim()) return App.u.toast('주제와 대상을 입력함');
+    window.open(githubUrl(), '_blank', 'noopener');
+    App.u.toast('GitHub 요청서를 열었음. 내용 확인 후 Submit new issue를 누름');
+  };
+
   const cmd = `/new-lecture ${f.industry} ${f.topic.trim().replace(/\s+/g, '_')} ${t.total}분`;
 
   async function start() {
@@ -56,8 +78,9 @@ App.ui.stepBrief = function (root, s, nav) {
     h('div', { class: 'panel-head' },
       h('div', {}, h('h1', {}, '요청서 확인'), h('p', {}, '이 내용으로 아젠다를 정리하는 것부터 시작함. 단계마다 결과를 확인하고 승인함.'))),
 
-    !s.serverOk ? h('div', { class: 'banner bad', role: 'alert' }, h('div', {}, h('b', {}, '서버가 연결되지 않음'),
-      '터미널에서 ', h('code', {}, 'python3 server/server.py'), ' 실행 후 ', h('code', {}, 'http://localhost:8770'), ' 으로 접속함. (CLI 없이 흐름만 보려면 ', h('code', {}, '--mock'), ')')) : null,
+    !s.serverOk ? h('div', { class: 'banner ok', role: 'status' }, h('div', {}, h('b', {}, 'GitHub 실행 모드'),
+      '로컬 서버 없이 GitHub에서 교안을 만듦. 아래 버튼을 누르면 이 내용이 채워진 요청서가 열리고, Submit하면 10~25분 뒤 이슈에 PR 링크가 달림.',
+      s.logo ? h('div', { style: 'margin-top:6px' }, '※ 올린 로고 파일은 GitHub로 넘어가지 않음. 로고는 URL로 입력함') : null)) : null,
     s.lecture ? h('div', { class: 'banner ok' }, h('div', {}, h('b', {}, '이미 진행 중인 교안이 있음'), '새로 만들려면 7단계의 "새 교안 만들기"를 누름.')) : null,
 
     h('section', { class: 'card' },
@@ -93,6 +116,8 @@ App.ui.stepBrief = function (root, s, nav) {
     h('div', { class: 'actions end' },
       h('button', { class: 'btn', type: 'button', onclick: () => nav.go(1) }, '← 수정'),
       h('button', { class: 'btn', type: 'button', onclick: download }, 'brief.json 받기'),
-      h('button', { class: 'btn primary', type: 'button', disabled: !canStart, onclick: start }, s.busy ? '시작하는 중…' : '확정하고 아젠다 만들기 →')),
+      s.serverOk
+        ? h('button', { class: 'btn primary', type: 'button', disabled: !canStart, onclick: start }, s.busy ? '시작하는 중…' : '확정하고 아젠다 만들기 →')
+        : h('button', { class: 'btn primary', type: 'button', onclick: openGithub }, 'GitHub에서 교안 만들기 →')),
   ));
 };
