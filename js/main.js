@@ -23,8 +23,14 @@ window.App = window.App || {};
       store.rememberLecture(lec.id);
       const sig = l => (l ? l.stages.map(s => s.status).join(',') + l.index : '');
       App.api.watch(lec.id, l => {
-        const changed = sig(store.state.lecture) !== sig(l);   /* 단계 상태가 바뀌면 이전 교안 목록도 바로 갱신 */
-        store.set({ lecture: l });
+        const prev = store.state.lecture;
+        if (!prev || prev.id !== l.id) return;
+        const changed = sig(prev) !== sig(l);   /* 단계 상태가 바뀌면 이전 교안 목록도 바로 갱신 */
+        const patch = { lecture: l };
+        /* GitHub 실행은 단계가 자동으로 이어지므로, 진행 중인 단계를 보고 있었다면 다음 단계로 따라감 */
+        if (App.api.mode === 'github' && store.state.step === App.flow.stepOfLecture(prev)) patch.step = App.flow.stepOfLecture(l);
+        if (!changed && prev.version === l.version && !l.stages.some(x => x.status === 'working')) return;
+        store.set(patch);
         if (changed) refreshRecent();
       });
       refreshRecent();
@@ -39,6 +45,7 @@ window.App = window.App || {};
         const patch = { lecture: next };
         if (action === 'approve') { patch.step = App.flow.stepOfLecture(next); patch.draftNote = ''; window.scrollTo({ top: 0 }); }
         if (action === 'revise') patch.draftNote = '';
+        if (App.api.mode === 'github' && action === 'retry') patch.step = App.flow.stepOfLecture(next);   /* 다시 실행되는 단계로 이동 */
         store.set(patch);
       } catch (e) { App.u.toast(e.message); }
     },
@@ -47,7 +54,7 @@ window.App = window.App || {};
       if (r.tracked) {
         try { const lec = await App.api.get(r.dir); nav.attach(lec); store.set({ step: App.flow.stepOfLecture(lec) }); }
         catch (e) { App.u.toast(e.message); }
-      } else if (r.files.includes('index.html')) {
+      } else if (r.files && r.files.includes('index.html')) {
         window.open(App.api.frameUrl(r.dir, 'index.html'), '_blank', 'noopener');
       } else App.u.toast('열 수 있는 파일이 없음');
     },
@@ -99,9 +106,11 @@ window.App = window.App || {};
     const pills = document.getElementById('pills');
     const c = s.config;
     pills.replaceChildren(...[
-      h('span', { class: `pill ${s.serverOk ? (c.mock ? 'warn' : 'ok') : 'ok'}` }, h('span', { class: 'dot' }),
-        s.serverOk ? (c.mock ? '데모 모드(mock)' : '로컬 서버 연결됨') : 'GitHub 실행 모드'),
-      s.serverOk && !c.mock ? h('span', { class: `pill ${c.claude ? 'ok' : 'bad'}` }, c.claude ? 'claude CLI 감지' : 'claude CLI 없음') : null,
+      App.api.mode === 'github'
+        ? h('button', { class: 'pill ok', type: 'button', title: '누르면 GitHub 연결을 해제함', onclick: disconnectGithub }, h('span', { class: 'dot' }), `GitHub 연결됨${s.ghUser ? ' · ' + s.ghUser : ''}`)
+        : h('span', { class: `pill ${s.serverOk ? (c.mock ? 'warn' : 'ok') : 'bad'}` }, h('span', { class: 'dot' }),
+          s.serverOk ? (c.mock ? '데모 모드(mock)' : '로컬 서버 연결됨') : 'GitHub 연결 필요'),
+      s.serverOk && App.api.mode === 'local' && !c.mock ? h('span', { class: `pill ${c.claude ? 'ok' : 'bad'}` }, c.claude ? 'claude CLI 감지' : 'claude CLI 없음') : null,
     ].filter(Boolean));
   }
 
@@ -171,14 +180,33 @@ window.App = window.App || {};
     }
   }
 
+  /* GitHub 실행 모드로 전환: 로컬 서버가 없고 토큰이 있으면 GitHub API로 작업함 */
+  async function useGithub(login) {
+    App.api.mode = 'github';
+    const config = await App.api.config();
+    store.set({ config, serverOk: true, ghUser: login || store.state.ghUser || '' });
+    await refreshRecent();
+  }
+  App.connectGithub = login => useGithub(login).catch(e => App.u.toast(e.message));
+  function disconnectGithub() {
+    if (!window.confirm('이 브라우저에 저장된 GitHub 토큰을 지우고 연결을 해제할까요?')) return;
+    App.gh.setToken(''); App.api.unwatch(); App.api.mode = '';
+    store.set({ config: null, serverOk: false, lecture: null, recent: [], step: 1, ghUser: '' });
+  }
+
   async function boot() {
     store.subscribe(render);
-    if (App.api.available()) {
+    if (App.api.localAvailable()) {
       try {
-        const config = await App.api.config();
+        const config = await App.api.localConfig();
+        App.api.mode = 'local';
         store.set({ config, serverOk: true });
         await refreshRecent();   /* 들어오면 항상 새로 만들기(1단계)에서 시작함. 진행 중이던 교안은 '이전 교안'에서 엶 */
-      } catch { /* 서버가 없으면 입력 단계만 쓸 수 있음 */ }
+      } catch { /* 로컬 서버가 없으면 GitHub 실행 모드를 씀 */ }
+    }
+    if (!App.api.mode && App.gh.enabled()) {
+      try { await useGithub(); }
+      catch (e) { App.api.mode = ''; App.u.toast(e.message); }
     }
     document.getElementById('home').addEventListener('click', e => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;   /* 새 탭으로 열기는 그대로 둠 */
@@ -193,7 +221,8 @@ window.App = window.App || {};
       store.set({}); window.scrollTo(0, 0);
       if (!id) refreshCounts();
     });
-    setInterval(() => { if (store.state.serverOk && !document.hidden) refreshRecent(); }, 5000);   /* 목록의 진행 상태 갱신 */
+    let tick = 0;   /* GitHub 실행 모드는 API 사용 한도 때문에 1분마다만 갱신함 */
+    setInterval(() => { tick++; if (store.state.serverOk && !document.hidden && (App.api.mode !== 'github' || tick % 12 === 0)) refreshRecent(); }, 5000);   /* 목록의 진행 상태 갱신 */
     store.set({});
   }
 

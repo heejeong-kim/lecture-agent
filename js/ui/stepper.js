@@ -61,7 +61,7 @@ App.ui.stepper = function (root, s, nav) {
       h('h3', {}, '이전 교안'),
       h('ul', {}, s.recent.slice(0, 8).map(r => h('li', { class: r.status === 'working' ? 'working' : '' },
         h('button', { type: 'button', onclick: () => nav.openRecent(r) },
-          r.topic, h('small', {}, r.dir.slice(0, 8) + stateLabel(r))),
+          r.topic, h('small', {}, (r.when || r.dir.slice(0, 8)) + stateLabel(r))),
         r.status === 'working' ? h('button', { type: 'button', class: 'stop', 'aria-label': `${r.topic} 작업 중지`, onclick: () => nav.stopById(r.dir) }, '중지') : null))),
     ));
   }

@@ -12,7 +12,8 @@ App.store = (function () {
 
   const state = {
     config: null,      // 서버 /api/config 결과. 서버가 없으면 null
-    serverOk: false,
+    serverOk: false,   // 작업을 실행할 수 있음(로컬 서버 또는 GitHub 연결)
+    ghUser: '',        // GitHub 실행 모드의 사용자 이름
     step: 1,           // 지금 보고 있는 단계(1~7)
     form: loadForm(),  // 1단계 입력값
     logo: null,        // { name, dataUrl }  (용량이 커서 저장하지 않음)

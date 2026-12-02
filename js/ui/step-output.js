@@ -17,28 +17,28 @@ App.ui.stepOutput = function (root, s, nav) {
       h('code', {}, `output/${lec.dir}/`),
       h('span', { class: 'actions' },
         h('button', { class: 'btn sm', type: 'button', onclick: () => App.u.copy(`output/${lec.dir}/`, '경로를 복사함') }, '경로 복사'),
-        h('button', { class: 'btn sm', type: 'button', onclick: () => nav.act('reveal') }, '폴더 열기'))));
+        h('button', { class: 'btn sm', type: 'button', onclick: () => nav.act('reveal') }, lec.gh ? 'GitHub에서 폴더 보기' : '폴더 열기'),
+        lec.gh && lec.gh.prUrl ? h('a', { class: 'btn sm', href: lec.gh.prUrl, target: '_blank', rel: 'noopener' }, `PR #${lec.gh.pr}`) : null)));
 
   /* PDF 저장: 사용자가 완료 처리한 뒤에만 열림. 새 탭에서 열리는 웹뷰가 인쇄 창을 띄움 → "PDF로 저장" 선택 */
   const pdf = h('section', { class: 'card' },
     h('h2', {}, '내보내기 (PDF)'),
     h('p', { class: 'muted', style: 'margin:4px 0 16px' }, lec.completed
-      ? '웹뷰가 새 탭에서 열리고 인쇄 창이 뜸. 대상에서 "PDF로 저장"을 고름. (자동으로 안 뜨면 그 탭에서 P 키)'
-      : '내용을 확인한 뒤 "완료 처리"를 누르면 PDF 저장이 열림.'),
+      ? '웹뷰가 새 탭에서 열리고 인쇄 창이 뜸. 대상에서 "PDF로 저장"을 고름.'
+      : lec.gh ? '내용을 확인한 뒤 "완료 처리"를 누르면 교안이 main에 반영되고(PR 머지) PDF 저장이 열림.' : '내용을 확인한 뒤 "완료 처리"를 누르면 PDF 저장이 열림.'),
     h('div', { class: 'actions' },
-      h('button', { class: 'btn', type: 'button', disabled: lec.completed, onclick: () => nav.act('complete') }, lec.completed ? '완료 처리됨 ✓' : '완료 처리'),
-      h('a', {
-        class: `btn primary ${lec.completed ? '' : 'disabled'}`, role: 'button', 'aria-disabled': lec.completed ? null : 'true',
-        href: lec.completed ? App.api.frameUrl(lec.dir, 'index.html') + '?print=1' : null,
-        target: '_blank', rel: 'noopener', tabindex: lec.completed ? null : '-1',
-      }, 'PDF로 저장')));
+      h('button', { class: 'btn', type: 'button', disabled: lec.completed || (lec.gh && lec.gh.revising), onclick: () => {
+        if (lec.gh && !window.confirm('교안을 main에 반영(PR 머지)함. 이후에는 수정 요청을 받지 않음. 진행할까요?')) return;
+        nav.act('complete');
+      } }, lec.completed ? '완료 처리됨 ✓' : '완료 처리'),
+      h('button', { class: 'btn primary', type: 'button', disabled: !lec.completed, onclick: () => App.api.openHtml(lec, 'index.html', true) }, 'PDF로 저장')));
 
   /* 열람용 카드(다운로드 없음) */
   const cards = App.FILES.map(file => {
     const toggle = h('div', {});
     const actions = h('div', { class: 'actions' });
     if (file.kind === 'html') {
-      actions.append(h('a', { class: 'btn sm primary', href: App.api.frameUrl(lec.dir, file.name), target: '_blank', rel: 'noopener' }, '새 탭에서 열기'));
+      actions.append(h('button', { class: 'btn sm primary', type: 'button', onclick: () => App.api.openHtml(lec, file.name) }, '새 탭에서 열기'));
     } else {
       let open = false;
       const btn = h('button', { class: 'btn sm', type: 'button' }, '여기서 보기');
@@ -65,8 +65,9 @@ App.ui.stepOutput = function (root, s, nav) {
     h('section', { class: 'card' },
       h('h2', {}, '강의교안 웹뷰'),
       h('p', { class: 'muted', style: 'margin:4px 0 16px' }, '반응형 페이지임. 새 탭에서 열면 화면 크기에 맞춰 바뀌는 모습을 볼 수 있음.'),
-      h('div', { class: 'actions', style: 'margin-bottom:12px' }, h('a', { class: 'btn sm primary', href: App.api.frameUrl(lec.dir, 'index.html'), target: '_blank', rel: 'noopener' }, '새 탭에서 열기')),
-      App.ui.pageFrame(App.api.frameUrl(lec.dir, 'index.html'), 720)),
+      h('div', { class: 'actions', style: 'margin-bottom:12px' }, h('button', { class: 'btn sm primary', type: 'button', onclick: () => App.api.openHtml(lec, 'index.html') }, '새 탭에서 열기')),
+      App.api.htmlFrame(lec, 'index.html', 720),
+      lec.gh ? App.ui.ghRevise(lec, 'index.html', s, nav) : null),
     pdf,
     h('section', { class: 'card' }, h('h2', { style: 'margin-bottom:16px' }, '산출물 (열람용)'), h('div', { class: 'files' }, cards)),
     h('div', { class: 'banner' }, h('div', {}, h('b', {}, '확인 상태'),

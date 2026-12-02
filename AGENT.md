@@ -43,12 +43,12 @@ JTOCOM 홈페이지 저장소에 교육 이력을 추가하고 커밋·배포·�
 
 - API: `GET|POST /api/research`, `GET /api/research/{id}[/events]`, `GET /api/research/{id}/text/{파일}`, `GET /research-file/{id}/{파일}[?download=1]`, `POST /api/research/{id}/(approve|revise|retry|cancel)`
 
-## 0-3. GitHub 실행 모드 (Lecture Agent)
-로컬 서버 대신 GitHub Actions에서 2~6단계를 실행함. 상세는 `GITHUB.md`.
-- 입력: 이슈 폼(`.github/ISSUE_TEMPLATE/lecture.yml`) → `scripts/gh_brief.py`가 `validate_brief`로 검증해 brief.json 생성
-- 실행: `.github/workflows/lecture.yml`이 `scripts/gh_prompt.py`(=`build_prompt` + GitHub 실행 안내)로 단계별 Claude 실행, 허용 도구는 `STAGES[].tools`
-- 승인·수정: PR 리뷰가 승인, PR 댓글 `@claude …`가 수정 요청(`.github/workflows/claude.yml`)
-- `STAGES`·guides·스킬을 고치면 로컬과 GitHub 양쪽에 같이 반영됨
+## 0-3. GitHub 실행 모드 (Lecture·JTOCOM Agent)
+로컬 서버가 없으면 웹 화면이 GitHub API로 직접 실행함(`js/core/gh.js`, `App.api.mode = 'github'`). 상세는 `GITHUB.md`.
+- 강의교안: 이슈 등록 → `.github/workflows/lecture.yml`(단계마다 `lecture/issue-{번호}` push) → PR. 수정은 PR 댓글 `@claude`(`claude.yml`), 완료 처리 = PR 머지
+- JTOCOM: 이슈 등록 → `.github/workflows/jtocom.yml`(JTOCOM 저장소에 작업 브랜치·PR) → 웹 화면 승인 시 머지 → 링크 점검
+- 프롬프트·검증은 `scripts/gh_prompt.py`·`gh_brief.py`·`gh_jtocom.py`가 `server/*.py` 함수를 그대로 불러 씀 → `STAGES`·guides·스킬을 고치면 로컬·GitHub 양쪽에 반영됨
+- 웹 화면은 이슈 댓글 표식(`<!-- lecture-agent:… -->`, `<!-- jtocom-agent:… -->`)과 Actions 단계 이름(`2 …`~`6 …`)으로 상태를 계산함
 
 ## 1. 우선순위
 1. 산업군 스킬 `.claude/skills/{산업군}/SKILL.md`

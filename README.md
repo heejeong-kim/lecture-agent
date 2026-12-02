@@ -6,10 +6,10 @@
 ## 실행 방법 2가지
 
 ### A. GitHub에서 실행 (권장)
-로컬 설치 없이 GitHub Actions + Claude Code Action으로 실행함. 상세는 [`GITHUB.md`](GITHUB.md).
-1. **Issues → New issue → 강의교안 만들기** 요청서 제출
-2. 10~25분 뒤 이슈에 달리는 PR에서 `output/{폴더}/index.html` 확인
-3. 수정은 PR 댓글 `@claude 3교시 실습을 20분 늘려줘`, 승인은 **Merge**
+로컬 서버 없이 웹 화면에서 바로 실행함(GitHub Actions + Claude Code Action). 설정은 [`GITHUB.md`](GITHUB.md).
+1. `index.html`을 브라우저로 열고 처음 한 번 **GitHub 연결**(토큰)
+2. 강의교안: 입력 → **확정하고 교안 만들기** → 단계별 진행·결과를 화면에서 확인 → 수정 요청 / 완료 처리 / PDF 저장
+3. JTOCOM: 이력 입력 → **요청하고 시작** → 미리보기 확인 → 승인하면 배포·링크 점검
 
 ### B. 로컬에서 실행
 1. Claude Code 설치·로그인

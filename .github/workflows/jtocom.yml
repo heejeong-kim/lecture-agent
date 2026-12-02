@@ -1,0 +1,176 @@
+# JTOCOM Agent — 교육 이력 추가
+# 웹 화면에서 요청서 이슈(라벨 JTOCOM) 등록 → JTOCOM 저장소에서 페이지 준비 → 이력 카드 → 미리보기(작업 브랜치 push + PR)
+# 승인(머지·배포)과 링크 점검은 웹 화면이 GitHub API로 처리함. 진행 상황은 이슈 댓글 <!-- jtocom-agent:... --> 표식으로 남김
+# 필요한 비밀값: JTOCOM_TOKEN (heejeong-kim/JTOCOM 의 Contents·Pull requests 쓰기 권한이 있는 토큰)
+name: JTOCOM 교육 이력
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: 요청서 이슈 번호
+        required: true
+      stage:
+        description: 수정할 단계(prepare|card). 비우면 처음부터 다시 실행
+        required: false
+        default: ""
+      note:
+        description: 수정 의견
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  issues: write
+  id-token: write
+
+concurrency:
+  group: jtocom-${{ github.event.issue.number || inputs.issue_number }}
+  cancel-in-progress: false
+
+env:
+  JT_REPO: heejeong-kim/JTOCOM          # jtocom.json 의 repo_url 과 같게 유지함
+
+jobs:
+  run:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (contains(github.event.issue.body, '<!-- jtocom-agent -->') && github.event.issue.author_association == 'OWNER')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ISSUE: ${{ github.event.issue.number || inputs.issue_number }}
+      JT_BR: agent/jtocom-issue-${{ github.event.issue.number || inputs.issue_number }}
+      STAGE: ${{ inputs.stage }}
+      REVISE: ${{ github.event_name == 'workflow_dispatch' && inputs.stage != '' }}
+      GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TZ: Asia/Seoul
+    steps:
+      # 작업 폴더 = JTOCOM 저장소(Claude가 여기서 작업함), 에이전트 지침·스크립트 = _agent/
+      - name: JTOCOM 저장소 받기
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.JT_REPO }}
+          token: ${{ secrets.JTOCOM_TOKEN }}
+          ref: ${{ env.REVISE == 'true' && env.JT_BR || '' }}
+          fetch-depth: 0
+      - name: 에이전트 받기
+        uses: actions/checkout@v4
+        with:
+          path: _agent
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 1 요청서 확인
+        id: b
+        run: |
+          git config user.name "jtocom-agent[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          DEF=$(git remote show origin | sed -n 's/.*HEAD branch: //p')
+          echo "JT_DEFAULT=$DEF" >> "$GITHUB_ENV"
+          echo "JT_BASE=origin/$DEF" >> "$GITHUB_ENV"
+          gh issue view "$ISSUE" -R "$GITHUB_REPOSITORY" --json body -q .body > /tmp/issue.md
+          FLAG=""; [ "$REVISE" = "true" ] && FLAG="--revise"
+          if ! python3 _agent/scripts/gh_jtocom.py brief /tmp/issue.md $FLAG; then
+            gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "<!-- jtocom-agent:error stage=brief run=${{ github.run_id }} -->
+          ❌ 요청서 오류: $(cat /tmp/jt/error.txt)"
+            exit 1
+          fi
+          [ "$REVISE" = "true" ] || git checkout -B "$JT_BR"
+          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "<!-- jtocom-agent:start run=${{ github.run_id }} branch=$JT_BR revise=$STAGE -->
+          🚀 JTOCOM 작업 시작${STAGE:+ (수정: $STAGE)} · 진행 상황: $RUN_URL"
+
+      # ---------- 2 페이지 준비 ----------
+      - name: 페이지 준비 프롬프트
+        id: p1
+        if: steps.b.outputs.mode == 'new' && (env.REVISE != 'true' || env.STAGE == 'prepare')
+        env:
+          NOTE: ${{ inputs.note }}
+        run: python3 _agent/scripts/gh_jtocom.py prompt prepare "$NOTE"
+      - name: 2 페이지 준비
+        if: steps.b.outputs.mode == 'new' && (env.REVISE != 'true' || env.STAGE == 'prepare')
+        uses: anthropics/claude-code-action@v1
+        timeout-minutes: 25
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: ${{ steps.p1.outputs.prompt }}
+          claude_args: --allowedTools ${{ steps.p1.outputs.tools }} --max-turns 50
+      - name: 2 페이지 준비
+        if: steps.b.outputs.mode == 'url' && env.REVISE != 'true'
+        run: |
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' -L --max-time 20 "${{ steps.b.outputs.url }}" || echo 0)
+          if [ "$CODE" != "200" ]; then
+            echo "연결할 URL이 응답하지 않음 (HTTP $CODE). 주소를 확인함" > /tmp/jt/error.txt; exit 1
+          fi
+          printf '연결할 URL 응답 확인(HTTP 200): %s\n새 페이지는 만들지 않고 이 주소를 이력 카드 링크로 씀.' "${{ steps.b.outputs.url }}" > /tmp/jt/report-prepare.md
+      - name: 페이지 점검
+        if: steps.b.outputs.mode == 'new' && (env.REVISE != 'true' || env.STAGE == 'prepare')
+        run: |
+          python3 _agent/scripts/gh_jtocom.py check prepare
+          [ -s /tmp/jt/report-prepare.md ] || echo "페이지 생성 완료: ${{ steps.b.outputs.folder }}" > /tmp/jt/report-prepare.md
+          { echo "<!-- jtocom-agent:stage=prepare run=${{ github.run_id }} -->"; cat /tmp/jt/report-prepare.md; } > /tmp/jt/c.md
+          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body-file /tmp/jt/c.md
+      - name: URL 결과 기록
+        if: steps.b.outputs.mode == 'url' && env.REVISE != 'true'
+        run: |
+          { echo "<!-- jtocom-agent:stage=prepare run=${{ github.run_id }} -->"; cat /tmp/jt/report-prepare.md; } > /tmp/jt/c.md
+          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body-file /tmp/jt/c.md
+
+      # ---------- 3 이력 카드 작성 ----------
+      - name: 이력 카드 프롬프트
+        id: p2
+        if: env.REVISE != 'true' || env.STAGE == 'card'
+        env:
+          NOTE: ${{ inputs.note }}
+        run: python3 _agent/scripts/gh_jtocom.py prompt card "$NOTE"
+      - name: 3 이력 카드 작성
+        if: env.REVISE != 'true' || env.STAGE == 'card'
+        uses: anthropics/claude-code-action@v1
+        timeout-minutes: 20
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: ${{ steps.p2.outputs.prompt }}
+          claude_args: --allowedTools ${{ steps.p2.outputs.tools }} --max-turns 30
+      - name: 이력 카드 점검
+        if: env.REVISE != 'true' || env.STAGE == 'card'
+        run: |
+          python3 _agent/scripts/gh_jtocom.py check card > /tmp/jt/check.txt
+          cat /tmp/jt/check.txt >> /tmp/jt/report-card.md
+          { echo "<!-- jtocom-agent:stage=card run=${{ github.run_id }} -->"; cat /tmp/jt/report-card.md; } > /tmp/jt/c.md
+          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body-file /tmp/jt/c.md
+
+      # ---------- 4 미리보기: 허용 경로만 커밋 → 작업 브랜치 push → PR ----------
+      - name: 4 미리보기
+        env:
+          DEPLOY: ${{ steps.b.outputs.deploy }}
+          NAME: ${{ steps.b.outputs.name }}
+        run: |
+          python3 _agent/scripts/gh_jtocom.py preview
+          git push -q -f origin "HEAD:$JT_BR"
+          export GH_TOKEN="${{ secrets.JTOCOM_TOKEN }}"
+          if ! gh pr view "$JT_BR" -R "$JT_REPO" >/dev/null 2>&1; then
+            DRAFT=""; [ "$DEPLOY" = "preview" ] && DRAFT="--draft"
+            gh pr create -R "$JT_REPO" --head "$JT_BR" --base "$JT_DEFAULT" $DRAFT \
+              --title "교육 이력 추가: $NAME" --body-file /tmp/jt/report-preview.md
+          fi
+          PR=$(gh pr view "$JT_BR" -R "$JT_REPO" --json number -q .number)
+          SHA=$(git rev-parse HEAD)
+          export GH_TOKEN="${{ github.token }}"
+          { echo "<!-- jtocom-agent:stage=preview pr=$PR sha=$SHA run=${{ github.run_id }} -->"; cat /tmp/jt/report-preview.md; } > /tmp/jt/c.md
+          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body-file /tmp/jt/c.md
+
+      - name: 실패 알림
+        if: failure()
+        run: |
+          MSG=$(cat /tmp/jt/error.txt 2>/dev/null || echo "자세한 내용은 실행 로그를 확인함")
+          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "<!-- jtocom-agent:error run=${{ github.run_id }} -->
+          ⚠️ JTOCOM 작업 중 오류: $MSG · 로그: $RUN_URL"

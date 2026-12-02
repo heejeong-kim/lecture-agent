@@ -20,7 +20,7 @@ App.ui.stepRun = function (root, s, nav) {
 
   const statusPill = {
     idle: ['대기 중', ''], working: ['진행 중', 'brand'], review: ['확인 필요', 'warn'],
-    approved: ['승인됨', 'ok'], error: ['오류', 'bad'], cancelled: ['취소됨', 'bad'],
+    approved: [lec.gh ? '완료' : '승인됨', 'ok'], error: ['오류', 'bad'], cancelled: ['취소됨', 'bad'],
   }[st.status] || ['', ''];
 
   const card = h('section', { class: 'card' },
@@ -44,7 +44,7 @@ App.ui.stepRun = function (root, s, nav) {
     h('div', { class: 'panel-head' }, h('div', {}, h('h1', {}, meta.name), h('p', {}, lec.brief.topic))), guide, card);
 
   if (!reached) {
-    card.append(h('p', { class: 'muted', style: 'margin-top:16px' }, '앞 단계를 승인하면 자동으로 시작함.'));
+    card.append(h('p', { class: 'muted', style: 'margin-top:16px' }, lec.gh ? '앞 단계가 끝나면 자동으로 시작함.' : '앞 단계를 승인하면 자동으로 시작함.'));
     root.append(root2); return;
   }
 
@@ -75,6 +75,9 @@ App.ui.stepRun = function (root, s, nav) {
     card.append(App.ui.preview(lec, st));
   }
 
+  /* GitHub 실행: 단계는 자동으로 이어지고, 모든 단계가 끝나 PR이 생기면 수정 요청을 받음 */
+  if (lec.gh && st.status === 'approved') card.append(App.ui.ghRevise(lec, st.file, s, nav));
+
   /* 승인 / 수정 요청 */
   if (st.status === 'review') {
     const note = h('textarea', {
@@ -100,21 +103,36 @@ App.ui.previewCache = new Map();
 App.ui.preview = function (lec, st) {
   const { h } = App.u;
   const wrap = h('div', { class: 'preview' });
-  const head = h('div', { class: 'preview-head' }, h('b', { class: 'mono' }, st.file),
-    h('span', { class: 'actions' },
-      h('a', { class: 'btn sm', href: st.file.endsWith('.html') ? App.api.frameUrl(lec.dir, st.file) : App.api.outputUrl(lec.dir, st.file), target: '_blank', rel: 'noopener' }, '새 탭에서 열기')));
-  wrap.append(head);
+  const isHtml = st.file.endsWith('.html');
+  const open = isHtml || !lec.gh
+    ? (isHtml ? h('button', { class: 'btn sm', type: 'button', onclick: () => App.api.openHtml(lec, st.file) }, '새 탭에서 열기')
+      : h('a', { class: 'btn sm', href: App.api.outputUrl(lec.dir, st.file), target: '_blank', rel: 'noopener' }, '새 탭에서 열기'))
+    : h('a', { class: 'btn sm', href: `https://github.com/${App.OPTIONS.githubRepo}/blob/${lec.gh.sha}/output/${encodeURIComponent(lec.dir)}/${st.file}`, target: '_blank', rel: 'noopener' }, 'GitHub에서 보기');
+  wrap.append(h('div', { class: 'preview-head' }, h('b', { class: 'mono' }, st.file), h('span', { class: 'actions' }, open)));
 
-  if (st.file.endsWith('.html')) {
-    wrap.append(App.ui.pageFrame(App.api.frameUrl(lec.dir, st.file) + `?v=${Math.floor(st.ended || 0)}`));
+  if (isHtml) {
+    wrap.append(App.api.htmlFrame(lec, st.file));
     return wrap;
   }
   const body = h('div', { class: 'md' }, '불러오는 중…');
   wrap.append(body);
-  const key = `${lec.id}|${st.file}|${st.ended}`;
+  const key = `${lec.id}|${st.file}|${st.ended}|${lec.gh ? lec.gh.sha : ''}`;
   const show = text => { body.innerHTML = App.u.md(text || '(내용 없음)'); };
   if (App.ui.previewCache.has(key)) show(App.ui.previewCache.get(key));
   else App.api.file(lec.id, st.file).then(r => { App.ui.previewCache.set(key, r.text); show(r.text); })
     .catch(e => { body.textContent = e.message; });
   return wrap;
+};
+
+/* GitHub 실행 모드의 수정 요청 상자: PR 댓글로 @claude 에게 보내고, 반영되면 미리보기가 새 내용으로 바뀜 */
+App.ui.ghRevise = function (lec, file, s, nav) {
+  const { h } = App.u;
+  if (lec.completed) return h('div', { class: 'banner', style: 'margin-top:16px' }, h('div', {}, h('b', {}, '완료 처리된 교안'), 'main에 반영되어 더 이상 수정 요청을 받지 않음.'));
+  if (!lec.finished) return h('p', { class: 'muted', style: 'margin-top:16px' }, '모든 단계가 끝나면 여기서 수정 요청을 보낼 수 있음.');
+  if (lec.gh.revising) return h('div', { class: 'banner', style: 'margin-top:16px', role: 'status' }, h('div', {}, h('b', {}, h('span', { class: 'spinner' }), ' 수정 반영 중'),
+    'Claude가 의견을 반영하고 있음(보통 2~8분). 끝나면 미리보기가 자동으로 새 내용으로 바뀜.'));
+  const note = h('textarea', { placeholder: '예: 3교시 실습을 20분 늘리고, 사례는 지방자치단체 위주로 바꿔 줘', 'aria-label': '수정 의견', oninput: e => { App.store.state.draftNote = e.target.value; } });
+  note.value = s.draftNote;
+  return h('div', { class: 'review-bar' }, h('div', { class: 'field' }, h('label', {}, `수정 의견 (${file} 중심으로 고침)`), note,
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: () => nav.act('revise', { note: App.store.state.draftNote, file }) }, '수정 요청 보내기'))));
 };

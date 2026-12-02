@@ -3,8 +3,11 @@ window.App = window.App || {};
 App.OPTIONS = {
   /* 서버 없이 열었을 때(GitHub 실행 모드) 쓰는 산업군 목록 = .claude/skills/ 전체 */
   fallbackIndustries: ["public", "university", "school", "finance", "healthcare", "manufacturing", "construction", "logistics", "retail", "energy", "it", "media", "tourism", "agriculture", "professional", "welfare", "startup", "smb"],
-  /* GitHub 실행 모드: 서버가 없으면 이 저장소의 요청서(이슈 폼)를 입력값으로 채워 엶 */
+  /* GitHub 실행 모드: 로컬 서버가 없으면 이 저장소의 Actions로 실행함 */
   githubRepo: 'heejeong-kim/lecture-agent',
+  /* JTOCOM Agent(GitHub 실행)가 이력을 추가할 홈페이지 저장소와 배포 주소 — jtocom.json·.github/workflows/jtocom.yml 과 같게 유지 */
+  jtocomRepo: 'heejeong-kim/JTOCOM',
+  jtocomSite: 'https://heejeong-kim.github.io/JTOCOM/',
   industryOrder: ["public", "university", "school", "finance", "healthcare", "manufacturing", "construction", "logistics", "retail", "energy", "it", "media", "tourism", "agriculture", "professional", "welfare", "startup", "smb"],
   industryLabels: { public: '공공·행정', university: '대학교', school: '초중등 학교', finance: '금융·보험', healthcare: '의료·헬스케어', manufacturing: '제조·스마트팩토리', construction: '건설·건축', logistics: '물류·운송', retail: '유통·커머스', energy: '에너지·환경', it: 'IT·소프트웨어', media: '미디어·콘텐츠', tourism: '관광·외식·서비스', agriculture: '농림·수산', professional: '법무·세무·회계', welfare: '사회복지·비영리', startup: '스타트업·창업', smb: '소상공인·자영업' },
   /* 산업군 기본 테마색 (templates/lecture.html과 같은 값). 발주처 색을 입력하지 않으면 이 색이 적용됨 */

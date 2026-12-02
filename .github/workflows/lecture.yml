@@ -1,5 +1,6 @@
 # 강의교안 생성 파이프라인
-# 이슈 폼(강의교안 만들기) 제출 → brief.json 생성 → Claude가 5단계 실행 → 점검 → PR 생성 → 이슈에 링크 댓글
+# 웹 화면(또는 이슈 폼)에서 요청서 이슈 등록 → brief.json 생성 → Claude가 5단계 실행(단계마다 브랜치에 push) → 점검 → PR 생성
+# 웹 화면은 이슈 댓글의 <!-- lecture-agent:... --> 표식과 Actions 단계 상태를 읽어 진행 상황을 보여 줌
 name: 강의교안 생성
 
 on:
@@ -23,7 +24,7 @@ concurrency:
 
 jobs:
   build:
-    # 요청서 폼으로 만든 이슈이고, 저장소 주인이 올린 경우만 실행함(API 비용 보호)
+    # 요청서 형식의 이슈이고, 저장소 주인이 올린 경우만 실행함(API 비용 보호)
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (contains(github.event.issue.body, '### 산업군') && github.event.issue.author_association == 'OWNER')
@@ -31,7 +32,9 @@ jobs:
     timeout-minutes: 120
     env:
       ISSUE: ${{ github.event.issue.number || inputs.issue_number }}
+      BR: lecture/issue-${{ github.event.issue.number || inputs.issue_number }}
       GH_TOKEN: ${{ github.token }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
       TZ: Asia/Seoul
     steps:
       - uses: actions/checkout@v4
@@ -40,18 +43,22 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: 1 요청서 → brief.json
+      - name: 1 요청서 확인
         id: brief
         run: |
+          git config user.name "lecture-agent[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           gh issue view "$ISSUE" --json body -q .body > /tmp/issue.md
           if ! python3 scripts/gh_brief.py /tmp/issue.md "$ISSUE"; then
-            gh issue comment "$ISSUE" --body "❌ 요청서 오류: $(cat /tmp/brief_error.txt). 이슈를 수정한 뒤 Actions에서 '강의교안 생성'을 이슈 번호 $ISSUE 로 다시 실행함."
+            gh issue comment "$ISSUE" --body "<!-- lecture-agent:error stage=brief run=${{ github.run_id }} -->
+          ❌ 요청서 오류: $(cat /tmp/brief_error.txt)"
             exit 1
           fi
-
-      - name: 시작 알림
-        run: |
-          gh issue comment "$ISSUE" --body "🚀 교안 생성을 시작함 · 폴더 \`output/${{ steps.brief.outputs.dir }}/\` · 진행 상황: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          DIR=$(grep '^dir=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2-)
+          git checkout -B "$BR"
+          bash scripts/gh_push.sh "$DIR" "요청서 등록: $DIR (#$ISSUE)"
+          gh issue comment "$ISSUE" --body "<!-- lecture-agent:start dir=$DIR run=${{ github.run_id }} branch=$BR -->
+          🚀 교안 생성을 시작함 · 폴더 \`output/$DIR/\` · 진행 상황: $RUN_URL"
 
       - name: 단계별 프롬프트 준비
         id: p
@@ -66,6 +73,8 @@ jobs:
           github_token: ${{ github.token }}
           prompt: ${{ steps.p.outputs.agenda }}
           claude_args: --allowedTools ${{ steps.p.outputs.agenda_tools }} --max-turns 20
+      - name: 아젠다 저장
+        run: bash scripts/gh_push.sh "${{ steps.brief.outputs.dir }}" "아젠다 (#$ISSUE)"
 
       - name: 3 자료 조사
         uses: anthropics/claude-code-action@v1
@@ -76,6 +85,8 @@ jobs:
           github_token: ${{ github.token }}
           prompt: ${{ steps.p.outputs.research }}
           claude_args: --allowedTools ${{ steps.p.outputs.research_tools }} --max-turns 60
+      - name: 조사 저장
+        run: bash scripts/gh_push.sh "${{ steps.brief.outputs.dir }}" "자료 조사 (#$ISSUE)"
 
       - name: 4 설계
         uses: anthropics/claude-code-action@v1
@@ -86,6 +97,8 @@ jobs:
           github_token: ${{ github.token }}
           prompt: ${{ steps.p.outputs.design }}
           claude_args: --allowedTools ${{ steps.p.outputs.design_tools }} --max-turns 30
+      - name: 설계 저장
+        run: bash scripts/gh_push.sh "${{ steps.brief.outputs.dir }}" "설계 (#$ISSUE)"
 
       - name: 5 웹뷰 제작
         uses: anthropics/claude-code-action@v1
@@ -96,6 +109,8 @@ jobs:
           github_token: ${{ github.token }}
           prompt: ${{ steps.p.outputs.web }}
           claude_args: --allowedTools ${{ steps.p.outputs.web_tools }} --max-turns 30
+      - name: 웹뷰 저장
+        run: bash scripts/gh_push.sh "${{ steps.brief.outputs.dir }}" "웹뷰 (#$ISSUE)"
 
       - name: 6 검수
         uses: anthropics/claude-code-action@v1
@@ -106,21 +121,16 @@ jobs:
           github_token: ${{ github.token }}
           prompt: ${{ steps.p.outputs.review }}
           claude_args: --allowedTools ${{ steps.p.outputs.review_tools }} --max-turns 20
+      - name: 검수 저장
+        run: bash scripts/gh_push.sh "${{ steps.brief.outputs.dir }}" "검수 (#$ISSUE)"
 
       - name: 산출물 점검
         run: python3 scripts/gh_check.py "${{ steps.brief.outputs.dir }}"
 
-      - name: 브랜치·커밋·PR 만들기
+      - name: PR 만들기
         env:
           DIR: ${{ steps.brief.outputs.dir }}
         run: |
-          git config user.name "lecture-agent[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          BR="lecture/issue-$ISSUE"
-          git checkout -B "$BR"
-          git add "output/$DIR"
-          git commit -m "교안 생성: $DIR (#$ISSUE)"
-          git push -f origin "$BR"
           {
             echo "## 📘 $DIR"
             echo
@@ -133,8 +143,8 @@ jobs:
             head -n 40 "output/$DIR/review.md"
             echo
             echo "---"
-            echo "- 수정 요청: 이 PR에 \`@claude 수정 내용\` 댓글"
-            echo "- 승인: **Merge** → main에 반영"
+            echo "- 수정 요청: 웹 화면의 수정 요청 또는 이 PR에 \`@claude 수정 내용\` 댓글"
+            echo "- 완료: 웹 화면의 **완료 처리** 또는 **Merge** → main에 반영"
             echo
             echo "Closes #$ISSUE"
           } > /tmp/pr.md
@@ -144,9 +154,12 @@ jobs:
             gh pr create --head "$BR" --base "${{ github.event.repository.default_branch }}" \
               --title "[교안] $DIR" --body-file /tmp/pr.md
           fi
-          gh issue comment "$ISSUE" --body "✅ 교안 생성 완료 → $(gh pr view "$BR" --json url -q .url)"
+          PR=$(gh pr view "$BR" --json number -q .number)
+          gh issue comment "$ISSUE" --body "<!-- lecture-agent:done pr=$PR run=${{ github.run_id }} -->
+          ✅ 교안 생성 완료 → #$PR"
 
       - name: 실패 알림
         if: failure()
         run: |
-          gh issue comment "$ISSUE" --body "⚠️ 교안 생성 중 오류가 남. 로그: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} · Actions에서 '강의교안 생성'을 이슈 번호 $ISSUE 로 다시 실행할 수 있음."
+          gh issue comment "$ISSUE" --body "<!-- lecture-agent:error run=${{ github.run_id }} -->
+          ⚠️ 교안 생성 중 오류가 남. 로그: $RUN_URL · 웹 화면의 '다시 시도'로 다시 실행할 수 있음."
