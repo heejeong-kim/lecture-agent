@@ -1,0 +1,50 @@
+/* 스마트 입력 상자(텍스트·음성 → 자동 채우기). 색은 base.css 변수만 씀 */
+.card.smart { border: 1.5px solid var(--brand); background: linear-gradient(180deg, var(--brand-soft), var(--panel) 70%); }
+.smart-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+.smart-head h2 { font-size: 20px; }
+.smart-head p { font-size: 14px; margin-top: 2px; }
+.smart-badge {
+  flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--brand); color: var(--brand-ink); font: 700 13px/1 var(--mono); letter-spacing: .02em;
+}
+.smart-box { display: flex; gap: 10px; align-items: stretch; }
+.smart-field { position: relative; flex: 1; min-width: 0; }
+.smart-field textarea { width: 100%; min-height: 84px; font-size: 16px; line-height: 1.6; background: var(--panel); }
+.smart-interim { position: absolute; left: 14px; right: 14px; bottom: 8px; font-size: 14px; color: var(--muted); font-style: italic; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.smart-tools { display: flex; flex-direction: column; gap: 8px; }
+.smart-mic {
+  width: 52px; flex: 1; min-height: 40px; border-radius: var(--radius-sm); border: 1px solid var(--line);
+  background: var(--panel); color: var(--brand); display: grid; place-items: center; transition: background .15s, color .15s;
+}
+.smart-mic:hover { border-color: var(--brand); }
+.smart-mic.on { background: var(--bad); border-color: var(--bad); color: #fff; animation: smart-pulse 1.4s ease-out infinite; }
+.smart-mic[disabled] { opacity: .4; cursor: not-allowed; }
+.smart-run { white-space: nowrap; }
+.smart-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 14px; }
+.smart-status { color: var(--muted); min-height: 22px; }
+.smart-status.warn { color: var(--warn); }
+.smart-kbd { color: var(--muted); font: 12px var(--mono); white-space: nowrap; align-self: center; }
+.smart-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.smart-chips:empty { display: none; }
+.smart-chip { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 14px; }
+.smart-chip b { color: var(--brand); font-weight: 600; }
+.card.smart.is-busy .smart-status::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; border: 2px solid var(--brand); border-right-color: transparent; border-radius: 50%; animation: smart-spin .8s linear infinite; }
+.card.smart.is-listening { box-shadow: 0 0 0 3px var(--bad-soft), var(--shadow); }
+
+/* 자동으로 채워진 칸 강조 */
+.smart-flash { animation: smart-flash 2.4s ease-out; border-radius: var(--radius-sm); }
+@keyframes smart-flash { 0%, 30% { background: var(--brand-soft); box-shadow: 0 0 0 6px var(--brand-soft); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
+@keyframes smart-pulse { 0% { box-shadow: 0 0 0 0 rgba(201, 59, 59, .45); } 100% { box-shadow: 0 0 0 12px rgba(201, 59, 59, 0); } }
+@keyframes smart-spin { to { transform: rotate(360deg); } }
+
+/* Agent 목록 위 '무엇을 할까요?' */
+.hub .card.smart { margin-bottom: 28px; }
+
+@media (max-width: 640px) {
+  .smart-box { flex-direction: column; }
+  .smart-tools { flex-direction: row; }
+  .smart-mic { flex: none; width: 52px; }
+  .smart-run { flex: 1; }
+  .smart-kbd { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .smart-mic.on, .smart-flash, .card.smart.is-busy .smart-status::before { animation: none; } }

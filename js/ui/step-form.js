@@ -138,6 +138,13 @@ App.ui.stepForm = function (root, s, nav) {
     h('div', { class: 'panel-head' }, h('div', {}, h('h1', {}, '어떤 강의를 만들까요?'), h('p', {}, '입력한 내용은 요청서(brief.json)가 되어 모든 단계에 전달됨.'))),
     s.lecture ? h('div', { class: 'banner ok', role: 'status' }, h('div', {}, h('b', {}, `열려 있는 교안: ${s.lecture.brief.topic}`),
       '아래에서 "다음"을 누르면 이 입력으로 새 교안을 시작함. 기존 교안은 "이전 교안"에 남고, 이어서 하려면 단계 목록이나 "이전 교안"에서 선택함.')) : null,
+    /* 스마트 입력: 하고 싶은 내용을 말하거나 적으면 아래 칸을 자동으로 채움 */
+    App.ui.smartInput('lecture', {
+      title: '어떤 강의인지 말하거나 적어 주세요',
+      desc: '산업군·주제·대상·난이도·회차·시간·날짜·도구를 알아서 아래 칸에 채움. 채운 뒤 직접 고칠 수 있음.',
+      placeholder: '예: 숭의여대 1학년 대상으로 융합콘텐츠 활용 강의, 기초 수준, 3회차 회차당 50분, 휴식 10분, 실습은 ChatGPT랑 캔바로',
+      onRun: (text, ui) => App.smart.fillLecture(text, ui),
+    }),
     noIndustry ? h('div', { class: 'banner bad', role: 'alert' }, h('div', {}, h('b', {}, '산업군 스킬이 없음'), '.claude/skills/ 아래에 SKILL.md가 있는 산업군 폴더가 필요함.')) : null,
 
     h('section', { class: 'card' },

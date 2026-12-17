@@ -17,6 +17,13 @@ App.ui.hub = function () {
     ];
     return h('a', { class: 'agent-card', href: a.route, 'aria-label': `${a.name} OPEN` }, body);
   };
-  return h('section', { class: 'hub', 'aria-label': 'Agent 목록' },
+  const ask = App.ui.smartInput('hub', {
+    title: '무엇을 할까요?',
+    desc: '하고 싶은 일을 말하거나 적으면 맞는 Agent를 골라 들어가서 입력 칸까지 채움.',
+    button: '알아서 시작 →',
+    placeholder: '예: 다음 주 화요일 시청 주무관 30명 대상 보고서 작성 AI 특강 3시간 / 생성형 AI 교육 시장 동향 조사해 줘',
+    onRun: (text, ui) => App.smart.route(text, ui),
+  });
+  return h('section', { class: 'hub', 'aria-label': 'Agent 목록' }, ask,
     h('div', { class: 'hub-grid' }, App.AGENTS.map(card)));
 };

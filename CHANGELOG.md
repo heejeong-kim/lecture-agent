@@ -2,6 +2,15 @@
 
 형식: 날짜 · 버전 · 변경 내용. 최신 항목이 위에 옴. 규칙(CLAUDE.md, 스킬, AGENT.md)을 바꾸면 여기에도 적음.
 
+## 0.11.0 (2026-12-17)
+- **스마트 입력(텍스트·음성 → 자동 채우기)**: 모든 Agent 입력 폼 맨 위에 '하고 싶은 내용' 상자 추가. 적거나 마이크로 말하면 입력 칸을 자동으로 채움(채운 칸은 잠깐 강조, 빈 필수 칸 안내)
+  - Agent 목록: '무엇을 할까요?' → 맞는 Agent를 골라 들어가서 그 화면의 입력 칸까지 이어서 채움
+  - Lecture Agent: 산업군·주제·대상·난이도·구성 단위·횟수·회당 시간·휴식·실습 비중·날짜(다음 주 화요일 같은 표현 포함)·도구·발주처·포함/제외 해석
+  - 시안·JTOCOM·Research Agent: `data/protos.js` 필드 정의로 자동 해석(공통 `protoForm`에 붙어 새 Agent도 자동 적용)
+  - 해석 2단계: ① 규칙 해석(즉시, GitHub 실행 모드에서도 동작) ② 로컬 서버 + claude CLI가 있으면 `POST /api/smart`(`server/smart.py`, haiku 우선)로 다시 정리
+  - 음성: 브라우저 Web Speech API(ko-KR). 마이크를 다시 누르면 멈추고 바로 자동 채우기. ⌘/Ctrl+Enter로 실행
+  - 파일: `js/core/smart.js`, `js/ui/smart-input.js`, `css/smart.css`, `server/smart.py` 추가 / `index.html`, `js/ui/step-form.js`, `js/ui/proto.js`, `js/ui/hub.js`, `server/server.py` 수정. 수정 전 원본은 `_backup/20261217_smart-input/`
+
 ## 0.10.0
 - **웹 화면에서 바로 GitHub 실행**: 로컬 서버가 없으면 웹 화면이 GitHub API로 직접 작업을 등록·추적함(`js/core/gh.js`). 처음 한 번 'GitHub 연결'에서 토큰 입력(이 브라우저에만 저장)
   - 강의교안: [확정하고 교안 만들기] → 이슈 등록 → Actions 2~6단계. 단계마다 작업 브랜치에 push해 결과가 화면에 바로 보임, 진행 중인 단계를 자동으로 따라감. 7단계에서 웹뷰 미리보기·수정 요청(@claude)·완료 처리(PR 머지)·PDF 저장

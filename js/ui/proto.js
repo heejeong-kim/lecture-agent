@@ -41,6 +41,13 @@ App.ui.protoForm = function (id, opts = {}) {
   const form = h('form', { class: 'stack', novalidate: '', onsubmit: submit },
     h('div', { class: 'panel-head' }, h('div', {}, h('h1', {}, def.title), h('p', {}, def.lead))),
     opts.banner || h('div', { class: 'banner' }, h('div', {}, h('b', {}, agent.name), '첫 화면만 만든 시안임. 입력한 내용은 저장되거나 전송되지 않음.')),
+    /* 스마트 입력: 하고 싶은 내용을 말하거나 적으면 아래 칸을 자동으로 채움 */
+    App.ui.smartInput(id, {
+      title: '하고 싶은 내용을 말하거나 적어 주세요',
+      desc: `${agent.name} 입력 칸을 알아서 채움. 채운 뒤 직접 고칠 수 있음.`,
+      placeholder: def.smartPh || `예: ${def.lead}`,
+      onRun: (text, ui) => App.smart.fillProto(id, form, text, ui),
+    }),
     ...def.sections.map((s, i) => h('section', { class: 'card', 'data-when': s.when ? s.when.join('=') : null },
       h('div', { class: 'section-title' }, h('span', { class: 'num' }, i + 1), h('h2', {}, s.title), s.optional ? h('span', { class: 'pill' }, '선택') : null),
       h('div', { class: 'grid-2' }, s.fields.map(field)))),
@@ -51,7 +58,7 @@ App.ui.protoForm = function (id, opts = {}) {
   /* 조건부 섹션(when): 선택한 seg 값에 맞는 섹션만 보이고, 보이는 섹션 번호를 다시 매김 */
   const sync = () => {
     let n = 0;
-    form.querySelectorAll('section.card').forEach(sec => {
+    form.querySelectorAll('section.card:not(.smart)').forEach(sec => {
       const w = sec.dataset.when;
       if (w) { const [k, v] = w.split('='); const c = form.querySelector(`input[name="p-${k}"]:checked`); sec.hidden = !(c && c.value === v); }
       if (!sec.hidden) sec.querySelector('.num').textContent = ++n;

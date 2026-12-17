@@ -31,6 +31,7 @@ from urllib.parse import unquote, urljoin, urlparse
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jtocom  # noqa: E402  JTOCOM Agent(교육 이력 추가) 파이프라인
 import research  # noqa: E402  Research Agent(조사 보고서) 파이프라인
+import smart  # noqa: E402  스마트 입력(텍스트·음성 → 폼 자동 채우기) AI 해석
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "output"
@@ -670,6 +671,8 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path.startswith("/api/research") and research.handle_post(self, path, data):
                 return
+            if path == "/api/smart":   # 스마트 입력: 문장 → 입력 칸 값 / 맞는 Agent
+                return self.send_json(smart.handle(data))
             if path == "/api/lectures":
                 return self.send_json(create_lecture(data).to_json())
             m = re.fullmatch(r"/api/lectures/([^/]+)/(approve|revise|retry|cancel|reveal|complete)", path)
@@ -733,6 +736,7 @@ def main():
     load_lectures()
     jtocom.init(ROOT, find_claude, MOCK)
     research.init(ROOT, find_claude, MOCK)
+    smart.init(ROOT, find_claude, MOCK)
     if not MOCK and find_claude() is None:
         print("claude CLI를 찾지 못함. --mock 으로 흐름만 확인하거나 Claude Code를 설치함", file=sys.stderr)
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
